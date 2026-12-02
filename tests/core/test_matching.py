@@ -188,3 +188,15 @@ def test_qualified_names_still_resolve(matcher):
     ligue1 = ["Paris FC", "Paris Saint-Germain", "Lyon"]
     assert matcher.match("Paris FC", restrict_to=ligue1).canonical == "Paris FC"
     assert matcher.match("Paris SG", restrict_to=ligue1).canonical == "Paris Saint-Germain"
+
+
+def test_match_in_competition_prefers_exact_seed_over_fuzzy_known(matcher):
+    from botapuestas.core.matching import match_in_competition
+
+    assert match_in_competition(matcher, "Paris FC", ["Paris Saint-Germain"]).canonical == (
+        "Paris FC"
+    )
+    # La restricción sigue desempatando candidatos difusos (R6).
+    known = ["Atlético de Madrid", "Real Betis"]
+    assert match_in_competition(matcher, "atletico", known).canonical == "Atlético de Madrid"
+    assert match_in_competition(matcher, "Barcelon", ["Barcelona"]).canonical == "Barcelona"

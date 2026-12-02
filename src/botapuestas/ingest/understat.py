@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from botapuestas.core.competitions import COMPETITIONS
-from botapuestas.core.matching import TeamMatcher
+from botapuestas.core.matching import TeamMatcher, match_in_competition
 from botapuestas.core.names import normalize_name
 from botapuestas.db.models import Match, Team, TeamAlias
 
@@ -61,7 +61,7 @@ def attach_xg(
             select(TeamAlias.team_id).where(TeamAlias.source == SOURCE, TeamAlias.alias == raw)
         )
         if team_id is None:
-            result = matcher.match(raw, restrict_to=teams)
+            result = match_in_competition(matcher, raw, teams)
             team_id = teams.get(result.canonical) if result.canonical else None
             if team_id is None:
                 # Teams outside the seed were stored under their raw football-data name.

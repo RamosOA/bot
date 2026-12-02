@@ -104,3 +104,40 @@ def test_null_xg_rows_are_skipped_not_written(seeded):
     assert len(stats.unmatched) == 1
     assert seeded.scalars(select(Match).where(Match.home_xg.is_not(None))).all().__len__() == 27
     assert seeded.scalars(select(Match).where(Match.away_xg.is_not(None))).all().__len__() == 27
+
+
+def test_understat_name_of_other_seed_club_not_fuzzy_merged(db_session):
+    # Season teams are PSG and Lyon; an Understat "Paris FC" row must not resolve to PSG.
+    fd = pd.DataFrame(
+        [
+            {
+                "datetime": pd.Timestamp("2025-08-16 20:00"),
+                "date": pd.Timestamp("2025-08-16"),
+                "team_home": "Paris SG",
+                "team_away": "Lyon",
+                "goals_home": 1,
+                "goals_away": 0,
+            }
+        ]
+    )
+    upsert_fd_season(db_session, fd, "LIGUE1", "2025-2026")
+    us = pd.DataFrame(
+        [
+            {
+                "datetime": pd.Timestamp("2025-08-16 19:00"),
+                "team_home": "Paris FC",
+                "team_away": "Lyon",
+                "xg_home": 1.2,
+                "xg_away": 0.4,
+            }
+        ]
+    )
+    stats = attach_xg(db_session, us, "LIGUE1", "2025-2026", TeamMatcher.from_seed())
+    assert stats.attached == 0
+    assert len(stats.unmatched) == 1
+    alias = db_session.scalar(
+        select(TeamAlias.team_id).where(
+            TeamAlias.source == "understat", TeamAlias.alias == "Paris FC"
+        )
+    )
+    assert alias is None

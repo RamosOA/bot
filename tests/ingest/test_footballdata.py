@@ -5,7 +5,7 @@ import pandas as pd
 from sqlalchemy import func, select
 
 from botapuestas.config import get_settings
-from botapuestas.db.models import Match, OddsSnapshot
+from botapuestas.db.models import Match, OddsSnapshot, Team, TeamAlias
 from botapuestas.ingest.cache import cached
 from botapuestas.ingest.footballdata import FD_ODDS_COLUMNS, upsert_fd_season
 
@@ -104,3 +104,69 @@ def test_missing_mapped_column_is_reported(db_session, caplog):
 
 def test_no_missing_columns_by_default(db_session):
     assert upsert_fd_season(db_session, _df(), "EPL", "2023-2024").columns_missing == []
+
+
+def _rows(rows: list[tuple[str, str, str, int, int]], **extra) -> pd.DataFrame:
+    """Minimal football-data frame: (date, home, away, home_goals, away_goals)."""
+    df = pd.DataFrame(
+        [
+            {
+                "datetime": pd.Timestamp(f"{d} 20:00"),
+                "date": pd.Timestamp(d),
+                "team_home": h,
+                "team_away": a,
+                "goals_home": hg,
+                "goals_away": ag,
+            }
+            for d, h, a, hg, ag in rows
+        ]
+    )
+    for col, values in extra.items():
+        df[col] = values
+    return df
+
+
+def _team_name(session, team_id: int) -> str:
+    return session.scalar(select(Team.name).where(Team.id == team_id))
+
+
+def test_promoted_team_not_fuzzy_merged_into_known_club(db_session):
+    # PSG is already known in LIGUE1; "Paris FC" arrives the next season as a promoted team.
+    upsert_fd_season(
+        db_session, _rows([("2024-08-16", "Paris SG", "Lyon", 2, 0)]), "LIGUE1", "2024-2025"
+    )
+    stats = upsert_fd_season(
+        db_session,
+        _rows(
+            [
+                ("2025-08-16", "Paris FC", "Lyon", 1, 1),
+                ("2025-08-23", "Paris SG", "Paris FC", 3, 1),
+            ]
+        ),
+        "LIGUE1",
+        "2025-2026",
+    )
+    assert stats.matches_upserted == 2
+    paris_fc = db_session.scalar(
+        select(TeamAlias.team_id).where(
+            TeamAlias.source == "footballdata", TeamAlias.alias == "Paris FC"
+        )
+    )
+    assert _team_name(db_session, paris_fc) == "Paris FC"
+    derby = db_session.scalars(select(Match).where(Match.season == "2025-2026")).all()
+    assert all(m.home_team_id != m.away_team_id for m in derby)
+    names = {
+        (_team_name(db_session, m.home_team_id), _team_name(db_session, m.away_team_id))
+        for m in derby
+    }
+    assert ("Paris Saint-Germain", "Paris FC") in names
+
+
+def test_row_with_same_home_and_away_team_is_skipped(db_session, caplog):
+    df = _rows([("2025-08-16", "Paris SG", "PSG", 1, 1), ("2025-08-17", "Lyon", "Paris SG", 0, 1)])
+    with caplog.at_level("ERROR", logger="botapuestas.ingest.footballdata"):
+        stats = upsert_fd_season(db_session, df, "LIGUE1", "2025-2026")
+    assert stats.rows_skipped_same_team == 1
+    assert stats.matches_upserted == 1
+    assert db_session.scalar(select(func.count()).select_from(Match)) == 1
+    assert "Paris SG" in caplog.text

@@ -111,3 +111,27 @@ class TeamMatcher:
         if len(close) >= 2:
             return MatchResult(None, top_score, close)
         return MatchResult(None, top_score, [name for name, _ in ranked[:3]])
+
+
+def match_in_competition(matcher: TeamMatcher, query: str, known: Iterable[str]) -> MatchResult:
+    """Resuelve ``query`` usando los equipos ya vistos en la competición solo como desempate.
+
+    Un resultado restringido a ``known`` se acepta directamente solo si es exacto; si no, manda
+    la semilla completa (un recién ascendido como "Paris FC" casa exacto con su canónico aunque
+    aún no sea conocido). La restricción solo desempata cuando la semilla completa es ambigua y
+    el candidato restringido está entre sus candidatos difusos.
+    """
+    known = list(known)
+    restricted = matcher.match(query, restrict_to=known) if known else None
+    if restricted is not None and restricted.canonical is not None and restricted.score >= 100:
+        return restricted
+    full = matcher.match(query)
+    if full.canonical is not None:
+        return full
+    if (
+        restricted is not None
+        and restricted.canonical is not None
+        and restricted.canonical in full.candidates
+    ):
+        return restricted
+    return full

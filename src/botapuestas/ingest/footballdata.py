@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from botapuestas.core.competitions import COMPETITIONS
-from botapuestas.core.matching import TeamMatcher
+from botapuestas.core.matching import TeamMatcher, match_in_competition
 from botapuestas.db.models import Match, OddsSnapshot, Team, TeamAlias
 
 log = logging.getLogger(__name__)
@@ -65,6 +65,7 @@ class IngestStats:
     odds_upserted: int
     odds_skipped_nan: int
     columns_missing: list[str] = field(default_factory=list)
+    rows_skipped_same_team: int = 0
 
 
 def fetch_fd_season(comp_code: str, season: str) -> pd.DataFrame:
@@ -120,11 +121,8 @@ class _TeamResolver:
         if alias_team is not None:
             self._by_raw[raw] = alias_team
             return alias_team
-        # First restrict to teams already seen in this competition, then the whole seed.
-        known = self._competition_team_names()
-        result = self.matcher.match(raw, restrict_to=known) if known else None
-        if result is None or result.canonical is None:
-            result = self.matcher.match(raw)
+        # Teams already seen in this competition only break fuzzy ties (exact seed wins).
+        result = match_in_competition(self.matcher, raw, self._competition_team_names())
         if result.canonical is None:
             log.warning(
                 "football-data team %r unresolved (ambiguous=%s); creating Team by raw name",
@@ -157,9 +155,22 @@ def upsert_fd_season(
             season,
             columns_missing,
         )
-    matches = odds = skipped = 0
+    matches = odds = skipped = same_team = 0
     for _, row in df.iterrows():
         kickoff = _kickoff_utc(row)
+        home_id = resolver.resolve(row["team_home"])
+        away_id = resolver.resolve(row["team_away"])
+        if home_id == away_id:
+            log.error(
+                "football-data %s %s: %r vs %r resolve to the same team (id=%s); row skipped",
+                comp_code,
+                season,
+                row["team_home"],
+                row["team_away"],
+                home_id,
+            )
+            same_team += 1
+            continue
         hg, ag = row.get("goals_home"), row.get("goals_away")
         home_goals = None if hg is None or pd.isna(hg) else int(hg)
         away_goals = None if ag is None or pd.isna(ag) else int(ag)
@@ -169,8 +180,8 @@ def upsert_fd_season(
             season=season,
             kickoff_utc=kickoff,
             match_date=kickoff.astimezone(UTC).date(),
-            home_team_id=resolver.resolve(row["team_home"]),
-            away_team_id=resolver.resolve(row["team_away"]),
+            home_team_id=home_id,
+            away_team_id=away_id,
             home_goals=home_goals,
             away_goals=away_goals,
             status="finished" if finished else "scheduled",
@@ -211,4 +222,4 @@ def upsert_fd_season(
             )
             odds += 1
     session.flush()
-    return IngestStats(matches, odds, skipped, columns_missing)
+    return IngestStats(matches, odds, skipped, columns_missing, rows_skipped_same_team=same_team)
