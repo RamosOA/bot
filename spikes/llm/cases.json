@@ -1,0 +1,14 @@
+[
+  {"msg": "oye q tal ve el atletico vs betis del sabdo?", "tool": "analizar_partido", "args": {"local": "atletico", "visitante": "betis"}},
+  {"msg": "como llega millos pa este domingo", "tool": "buscar_equipo", "args": {"nombre": "millos"}},
+  {"msg": "armame una combinada q pague como 50", "tool": "armar_combinada", "args": {"cuota_objetivo": 50}},
+  {"msg": "quiero algo seguro, una combinada de cuota 3 mas o menos", "tool": "armar_combinada", "args": {"cuota_objetivo": 3}},
+  {"msg": "analiza el real madrid contra el barça", "tool": "analizar_partido", "args": {"local": "real madrid", "visitante": "barça"}},
+  {"msg": "que sabes del bayern munchen", "tool": "buscar_equipo", "args": {"nombre": "bayern"}},
+  {"msg": "nacional vs america quien gana?", "tool": "analizar_partido", "args": {"local": "nacional", "visitante": "america"}},
+  {"msg": "metele riesgo alto, una bomba de 100", "tool": "armar_combinada", "args": {"cuota_objetivo": 100}},
+  {"msg": "gracias parce, eres un crack", "tool": null, "args": {}},
+  {"msg": "el psg juega de local contra el marsella, como lo ves", "tool": "analizar_partido", "args": {"local": "psg", "visitante": "marsella"}},
+  {"msg": "busca al man utd", "tool": "buscar_equipo", "args": {"nombre": "man utd"}},
+  {"msg": "dame una combinada media de unos 6 con riesgo bajo", "tool": "armar_combinada", "args": {"cuota_objetivo": 6}}
+]
