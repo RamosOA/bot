@@ -11,7 +11,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "fd_epl_2324_sample.parquet"
+FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+OUT = FIXTURES / "fd_epl_2324_sample.parquet"
+US_OUT = FIXTURES / "us_epl_2324_sample.parquet"
+
+# football-data spelling -> Understat spelling.
+US_NAMES = {
+    "Man City": "Manchester City",
+    "Man United": "Manchester United",
+    "Nott'm Forest": "Nottingham Forest",
+    "Newcastle": "Newcastle United",
+    "Wolves": "Wolverhampton Wanderers",
+    "Sheffield United": "Sheffield United",
+}
+UNMAPPED_ROW = 7  # this row's home team gets a name no alias/fuzzy match can resolve
+UNMAPPED_NAME = "Xyzzyville Rangers"
+SHIFTED_ROWS = (4, 12)  # Understat date 1 day off from football-data's (UTC)
 
 # 2 forced NaN cells (row, column) to exercise the skip path.
 NAN_CELLS = ((5, "psch"), (6, "avg_cd"))
@@ -54,6 +69,43 @@ def synthetic() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def synthetic_understat(fd: pd.DataFrame) -> pd.DataFrame:
+    """Understat-shaped (penaltyblog ``Understat.get_fixtures().reset_index()``) twin of ``fd``."""
+    rng = np.random.default_rng(2324 + 1)
+    rows = []
+    for i, r in fd.iterrows():
+        kickoff_utc = pd.Timestamp(r["datetime"]) - pd.Timedelta(hours=1)  # BST -> UTC
+        if i in SHIFTED_ROWS:
+            kickoff_utc += pd.Timedelta(days=1)
+        home = US_NAMES.get(r["team_home"], r["team_home"])
+        away = US_NAMES.get(r["team_away"], r["team_away"])
+        if i == UNMAPPED_ROW:
+            home = UNMAPPED_NAME
+        fw = rng.dirichlet([3, 2, 3])
+        rows.append(
+            {
+                "understat_id": str(20000 + i),
+                "datetime": kickoff_utc,
+                "team_home": home,
+                "team_away": away,
+                "goals_home": int(r["goals_home"]),
+                "goals_away": int(r["goals_away"]),
+                "xg_home": round(float(rng.uniform(0.2, 3.5)), 6),
+                "xg_away": round(float(rng.uniform(0.2, 3.5)), 6),
+                "forecast_w": float(fw[0]),
+                "forecast_d": float(fw[1]),
+                "forecast_l": float(fw[2]),
+                "date": kickoff_utc.date(),
+                "season": "2023-2024",
+                "competition": "ENG Premier League",
+            }
+        )
+    out = pd.DataFrame(rows)
+    day = out["datetime"].dt.strftime("%Y-%m-%d")
+    out["id"] = day + "---" + out["team_home"] + "---" + out["team_away"]
+    return out
+
+
 def main() -> None:
     if "--synthetic" in sys.argv:
         sample = synthetic()
@@ -69,6 +121,17 @@ def main() -> None:
     sample.to_parquet(OUT)
     print(f"wrote {OUT} ({len(sample)} rows)")
     print(sample.head(2).T)
+
+    if "--synthetic" in sys.argv:
+        us = synthetic_understat(sample)
+    else:
+        from botapuestas.ingest.understat import fetch_us_season
+
+        us_full = fetch_us_season("EPL", "2023-2024")
+        print("US COLUMNS:", list(us_full.columns))
+        us = us_full.head(30).reset_index(drop=True)
+    us.to_parquet(US_OUT)
+    print(f"wrote {US_OUT} ({len(us)} rows)")
 
 
 if __name__ == "__main__":
