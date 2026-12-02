@@ -192,3 +192,10 @@ def test_teams_stored_without_seed_canonical_are_reported(db_session):
     stats = upsert_fd_season(db_session, df, "SERIEA", "2025-2026")
     assert stats.teams_created_raw == ["Inter"]
     assert db_session.scalar(select(func.count()).where(Team.name == "Inter")) == 1
+
+
+def test_raw_teams_are_reported_again_on_rerun(db_session):
+    df = _rows([("2025-08-16", "Inter", "Lazio", 1, 0)])
+    first = upsert_fd_season(db_session, df, "SERIEA", "2025-2026")
+    second = upsert_fd_season(db_session, df, "SERIEA", "2025-2026")
+    assert first.teams_created_raw == second.teams_created_raw == ["Inter"]

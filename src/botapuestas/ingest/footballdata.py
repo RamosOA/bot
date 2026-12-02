@@ -124,6 +124,10 @@ class _TeamResolver:
         )
         if alias_team is not None:
             self._by_raw[raw] = alias_team
+            # Still reported on re-runs until the split identity is fixed (keeps stats idempotent).
+            name = self.session.scalar(select(Team.name).where(Team.id == alias_team))
+            if name not in self.matcher.aliases:
+                self.created_raw.append(raw)
             return alias_team
         # Teams already seen in this competition only break fuzzy ties (exact seed wins).
         result = match_in_competition(self.matcher, raw, self._competition_team_names())
