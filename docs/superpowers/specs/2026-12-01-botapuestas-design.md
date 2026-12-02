@@ -352,7 +352,12 @@ La ventaja realista no está en que el modelo le gane a Pinnacle. Está en **det
 Componentes de la 1B:
 
 1. **Registro de cuotas de BetPlay (Kambi)** para las 8 competiciones. Rutas: `football/england/premier_league`, `football/spain/la_liga`, `football/italy/serie_a`, `football/germany/bundesliga`, `football/france/ligue_1`, `football/champions_league`, `football/colombia/liga_betplay_dimayor` y `football/copa_libertadores`. Se guarda como serie temporal (`odds_quote` con `captured_at`).
-2. **Cuotas afiladas y consenso** con OddsHarvester (OddsPortal; cuotas por casa, incluida Pinnacle). Slugs: `england-premier-league`, `spain-laliga`, `italy-serie-a`, `germany-bundesliga`, `france-ligue-1`, `champions-league`, `colombia-primera-a` y `copa-libertadores`. The Odds API (500 créditos al mes) queda como respaldo.
+2. **Cuotas afiladas y consenso** con **The Odds API**, plan gratis de 500 créditos al mes (cambio del 2026-12-02: OddsPortal bloquea los runners de GitHub, ver [06](../../investigacion/06-hosting-plan-b.md)).
+   - Una llamada por competición y mercado (`h2h` y `totals`, región `eu`) devuelve todas las casas de la región.
+   - Precio justo = Pinnacle sin margen si está; si no, consenso sin margen (mediana de las probabilidades Shin de cada casa).
+   - Gestor de presupuesto: lee `x-requests-remaining` y solo barre competiciones con partidos en las próximas 36 h.
+   - ESPN (`odds`) aporta una casa más al consenso.
+   - OddsHarvester queda solo como herramienta local opcional para el histórico.
 3. **Calendario y resultados actuales** de ESPN, para crear los partidos próximos y liquidar.
 4. **Detector de valor:**
    - Precio justo sin margen por mercado: 1X2 (y de ahí DC y DNB), O/U 2.5 y BTTS.
@@ -365,5 +370,6 @@ Componentes de la 1B:
 
 ### 18.3 Acciones del usuario
 
+- Crear una cuenta gratuita en The Odds API (https://the-odds-api.com, sin tarjeta) y añadir `ODDS_API_KEY` al `.env`.
 - Crear un proyecto gratuito en Neon y facilitar su `DATABASE_URL` como secreto de GitHub (`gh secret set DATABASE_URL`).
 - Indicar la apuesta mínima de BetPlay, el máximo de selecciones por combinada y si permite combinadas del mismo partido.
