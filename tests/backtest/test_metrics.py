@@ -79,3 +79,12 @@ def test_pausado():
 
 def test_negative_below_min_bets_en_prueba():
     assert segment_status(99, _clv(99, -0.04), 0.98, 0.976) == "en_prueba"
+
+
+def test_cap_backtest_status_needs_two_out_of_sample_seasons():
+    from botapuestas.backtest.metrics import cap_backtest_status
+
+    assert cap_backtest_status("validado", 1) == "en_prueba"
+    assert cap_backtest_status("validado", 2) == "validado"
+    assert cap_backtest_status("pausado", 1) == "pausado"
+    assert cap_backtest_status("en_prueba", 3) == "en_prueba"

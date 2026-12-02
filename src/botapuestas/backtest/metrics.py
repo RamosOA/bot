@@ -64,6 +64,17 @@ def clv(taken_odds: float, closing_fair_prob: float) -> float:
     return float(taken_odds * closing_fair_prob - 1)
 
 
+# Spec 8.1: a top-5 segment can only be validated from a backtest with >= 2 walk-forward seasons.
+MIN_OOS_SEASONS_FOR_VALIDATION = 2
+
+
+def cap_backtest_status(status: SegmentStatus, oos_seasons: int) -> SegmentStatus:
+    """``validado`` needs >= 2 out-of-sample seasons; otherwise ``en_prueba`` (pausado stays)."""
+    if status == "validado" and oos_seasons < MIN_OOS_SEASONS_FOR_VALIDATION:
+        return "en_prueba"
+    return status
+
+
 def segment_status(
     n_bets: int,
     clv_values: Sequence[float],

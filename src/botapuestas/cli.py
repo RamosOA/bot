@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from botapuestas.backtest import tune as tune_module
+from botapuestas.backtest.metrics import cap_backtest_status
 from botapuestas.backtest.params import ModelParams
 from botapuestas.backtest.report import render_report
 from botapuestas.backtest.simulate import simulate_value_bets
@@ -207,6 +208,19 @@ def backtest(
             if tuned is None:
                 raise _fail(f"{comp}: no hay parámetros seleccionados; ejecuta primero tune")
             params = ModelParams(**tuned.params)
+            val_season = (tuned.metrics or {}).get("val_season")
+            if not val_season:
+                raise _fail(
+                    f"{comp}: el ajuste seleccionado no registra su temporada de validación; "
+                    "ejecuta de nuevo tune"
+                )
+            val_start = _season_start(val_season)
+            in_sample = [s for s in sorted(season_list) if _season_start(s) <= val_start]
+            if in_sample:
+                raise _fail(
+                    f"{comp}: la temporada {in_sample[0]} se usó o es anterior a la de ajuste "
+                    f"(val {val_season}): elige temporadas posteriores a {val_season}"
+                )
             matches = load_matches(session, comp, _all_seasons(session, comp))
             try:
                 wf_seasons = sorted(season_list)
@@ -221,6 +235,8 @@ def backtest(
                 hint = " (la calibración necesita la temporada previa y su calentamiento)"
                 raise _fail(f"{comp}: {exc}{hint if calibration_applied else ''}") from exc
             summary = simulate_value_bets(preds).summary
+            oos_seasons = int(preds["season"].nunique())
+            summary["status"] = [cap_backtest_status(s, oos_seasons) for s in summary["status"]]
             session.add(
                 ModelRun(
                     kind="backtest",
@@ -230,6 +246,8 @@ def backtest(
                         {
                             "seasons": season_list,
                             "calibration_applied": calibration_applied,
+                            "val_season": val_season,
+                            "oos_seasons": oos_seasons,
                             "summary": summary.to_dict("records"),
                         }
                     ),
@@ -237,7 +255,13 @@ def backtest(
                 )
             )
             sections.append(
-                render_report(summary, params, now, calibration_applied=calibration_applied)
+                render_report(
+                    summary,
+                    params,
+                    now,
+                    calibration_applied=calibration_applied,
+                    oos_seasons=oos_seasons,
+                )
             )
     reports_dir.mkdir(parents=True, exist_ok=True)
     path = reports_dir / f"backtest-{now:%Y%m%d}.md"

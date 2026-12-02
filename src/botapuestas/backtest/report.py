@@ -7,6 +7,7 @@ from datetime import datetime
 
 import pandas as pd
 
+from botapuestas.backtest.metrics import MIN_OOS_SEASONS_FOR_VALIDATION
 from botapuestas.backtest.params import ModelParams
 
 _HEADERS = [
@@ -42,6 +43,7 @@ def render_report(
     params: ModelParams,
     generated_at: datetime,
     calibration_applied: bool | None = None,
+    oos_seasons: int | None = None,
 ) -> str:
     lines = [
         "# Informe de backtest",
@@ -58,6 +60,15 @@ def render_report(
             []
             if calibration_applied is None
             else [f"- calibración aplicada: {'sí' if calibration_applied else 'no'}"]
+        ),
+        *([] if oos_seasons is None else [f"- temporadas fuera de muestra: {oos_seasons}"]),
+        *(
+            [
+                f"- estado limitado a en_prueba: validar exige ≥ {MIN_OOS_SEASONS_FOR_VALIDATION} "
+                "temporadas fuera de muestra (spec 8.1)"
+            ]
+            if oos_seasons is not None and oos_seasons < MIN_OOS_SEASONS_FOR_VALIDATION
+            else []
         ),
         "",
         "## Resultados por segmento",

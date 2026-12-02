@@ -22,7 +22,8 @@ runner = CliRunner()
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 N_TEAMS = 6
 ROUNDS = 2 * (N_TEAMS - 1)
-SEASONS = ["2020-2021", "2021-2022", "2022-2023", "2023-2024"]
+ALL_SEASONS = ["2020-2021", "2021-2022", "2022-2023", "2023-2024", "2024-2025"]
+SEASONS = ALL_SEASONS[:4]
 SMALL_GRID = TuneGrid(
     xi=(0.001,), alpha_goals=(1.0, 0.6), blend_w=(0.5, 1.0), calibration=("none", "platt")
 )
@@ -47,9 +48,9 @@ def use_db(db_session, monkeypatch):
     return db_session
 
 
-def seed_league(session, synthetic_league, comp="EPL", n_teams=N_TEAMS):
-    """4 synthetic seasons with Pinnacle/market odds derived from the true lambdas."""
-    df = synthetic_league(seed=7, n_teams=n_teams, seasons=4)
+def seed_league(session, synthetic_league, comp="EPL", n_teams=N_TEAMS, n_seasons=4):
+    """Synthetic seasons with Pinnacle/market odds derived from the true lambdas."""
+    df = synthetic_league(seed=7, n_teams=n_teams, seasons=n_seasons)
     teams = {}
     for name in sorted(set(df["home"]) | set(df["away"])):
         team = Team(name=f"{comp}-{name}")
@@ -61,7 +62,7 @@ def seed_league(session, synthetic_league, comp="EPL", n_teams=N_TEAMS):
         kickoff = row.kickoff_utc.to_pydatetime()
         match = Match(
             competition_code=comp,
-            season=SEASONS[(row.round - 1) // (2 * (n_teams - 1))],
+            season=ALL_SEASONS[(row.round - 1) // (2 * (n_teams - 1))],
             kickoff_utc=kickoff,
             match_date=kickoff.date(),
             home_team_id=teams[row.home].id,
@@ -187,7 +188,7 @@ def test_tune_caches_raw_predictions(db_session, synthetic_league, monkeypatch):
 
 
 def test_tune_then_backtest_end_to_end(use_db, synthetic_league, monkeypatch, tmp_path):
-    seed_league(use_db, synthetic_league)
+    seed_league(use_db, synthetic_league, n_seasons=5)
     monkeypatch.setattr(tune_module, "DEFAULT_GRID", SMALL_GRID)
     reports = tmp_path / "reports"
     backtest_args = [
@@ -195,7 +196,7 @@ def test_tune_then_backtest_end_to_end(use_db, synthetic_league, monkeypatch, tm
         "--competitions",
         "EPL",
         "--seasons",
-        SEASONS[-1],
+        ALL_SEASONS[-1],
         "--reports-dir",
         str(reports),
     ]
@@ -207,6 +208,9 @@ def test_tune_then_backtest_end_to_end(use_db, synthetic_league, monkeypatch, tm
     for _ in range(2):  # the second run must unselect the first
         res = runner.invoke(cli.app, ["tune", "--competition", "EPL", "--val-season", SEASONS[-1]])
         assert res.exit_code == 0, res.output
+    in_sample = runner.invoke(cli.app, [*backtest_args[:4], SEASONS[-1], *backtest_args[5:]])
+    assert in_sample.exit_code != 0
+    assert "se usó o es anterior a la de ajuste" in in_sample.output
     runs = use_db.scalars(
         select(ModelRun).where(ModelRun.kind == "tune").order_by(ModelRun.id)
     ).all()
@@ -273,13 +277,13 @@ def test_tune_without_enough_warmup_fails_in_spanish(db_session, synthetic_leagu
         tune_module.tune(matches, SEASONS[-1], SMALL_GRID)
 
 
-def _insert_tuned(session, calibration):
+def _insert_tuned(session, calibration, val_season=SEASONS[0]):
     session.add(
         ModelRun(
             kind="tune",
             competition_code="EPL",
             params={"xi": 0.001, "alpha_goals": 1.0, "blend_w": 0.5, "calibration": calibration},
-            metrics={"ll_1x2": 1.0},
+            metrics={"ll_1x2": 1.0, "val_season": val_season},
             selected=True,
         )
     )
@@ -368,3 +372,60 @@ def test_ingest_history_reports_raw_teams_and_fails_after_finishing(use_db, monk
     assert "LIGUE1 2023-2024" in result.output
     assert "Inter" in result.output
     assert "team_aliases.json" in result.output
+
+
+def _backtest(tmp_path, seasons):
+    return runner.invoke(
+        cli.app,
+        ["backtest", "--competitions", "EPL", "--seasons", seasons, "--reports-dir", str(tmp_path)],
+    )
+
+
+@pytest.mark.parametrize("season", [SEASONS[1], SEASONS[2]])
+def test_backtest_rejects_seasons_not_after_val_season(use_db, synthetic_league, tmp_path, season):
+    seed_league(use_db, synthetic_league)
+    _insert_tuned(use_db, "none", val_season=SEASONS[2])
+    res = _backtest(tmp_path, f"{season},{SEASONS[3]}")
+    assert res.exit_code != 0
+    assert f"la temporada {season} se usó o es anterior a la de ajuste" in res.output
+    assert f"posteriores a {SEASONS[2]}" in res.output
+    assert not list(tmp_path.glob("backtest-*.md"))
+
+
+def test_backtest_without_val_season_in_tune_run_fails(use_db, synthetic_league, tmp_path):
+    seed_league(use_db, synthetic_league)
+    _insert_tuned(use_db, "none", val_season=None)
+    res = _backtest(tmp_path, SEASONS[3])
+    assert res.exit_code != 0
+    assert "tune" in res.output
+
+
+@pytest.mark.parametrize(
+    "seasons, forced, expected, n_oos",
+    [
+        (SEASONS[3], "validado", "en_prueba", 1),
+        (f"{SEASONS[2]},{SEASONS[3]}", "validado", "validado", 2),
+        (SEASONS[3], "pausado", "pausado", 1),
+    ],
+)
+def test_backtest_status_needs_two_out_of_sample_seasons(
+    use_db, synthetic_league, monkeypatch, tmp_path, seasons, forced, expected, n_oos
+):
+    seed_league(use_db, synthetic_league)
+    _insert_tuned(use_db, "none", val_season=SEASONS[1])
+    original_sim = cli.simulate_value_bets
+
+    def forced_status(preds, *a, **k):
+        result = original_sim(preds, *a, **k)
+        result.summary["status"] = forced
+        return result
+
+    monkeypatch.setattr(cli, "simulate_value_bets", forced_status)
+    res = _backtest(tmp_path, seasons)
+    assert res.exit_code == 0, res.output
+    run = use_db.scalars(select(ModelRun).where(ModelRun.kind == "backtest")).one()
+    assert {r["status"] for r in run.metrics["summary"]} == {expected}
+    assert run.metrics["oos_seasons"] == n_oos
+    report = next(tmp_path.glob("backtest-*.md")).read_text(encoding="utf-8")
+    assert f"temporadas fuera de muestra: {n_oos}" in report
+    assert f"| {expected} |" in report
