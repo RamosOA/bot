@@ -1,0 +1,93 @@
+from datetime import timedelta
+from pathlib import Path
+
+import pandas as pd
+from sqlalchemy import func, select
+
+from botapuestas.config import get_settings
+from botapuestas.db.models import Match, OddsSnapshot
+from botapuestas.ingest.cache import cached
+from botapuestas.ingest.footballdata import FD_ODDS_COLUMNS, upsert_fd_season
+
+SAMPLE = Path(__file__).resolve().parent.parent / "fixtures" / "fd_epl_2324_sample.parquet"
+
+
+def _df() -> pd.DataFrame:
+    return pd.read_parquet(SAMPLE)
+
+
+def test_upsert_counts_and_nan_skips(db_session):
+    stats = upsert_fd_season(db_session, _df(), "EPL", "2023-2024")
+    assert stats.matches_upserted == 30
+    assert stats.odds_skipped_nan == 2
+    assert stats.odds_upserted > 0
+
+
+def test_upsert_is_idempotent(db_session):
+    first = upsert_fd_season(db_session, _df(), "EPL", "2023-2024")
+    n_odds = db_session.scalar(select(func.count()).select_from(OddsSnapshot))
+    second = upsert_fd_season(db_session, _df(), "EPL", "2023-2024")
+    assert db_session.scalar(select(func.count()).select_from(Match)) == 30
+    assert db_session.scalar(select(func.count()).select_from(OddsSnapshot)) == n_odds
+    assert second == first
+
+
+def test_first_match_has_pinnacle_closing_home_odds(db_session):
+    df = _df()
+    upsert_fd_season(db_session, df, "EPL", "2023-2024")
+    first = df.iloc[0]
+    match = db_session.scalars(select(Match).order_by(Match.kickoff_utc)).first()
+    assert match.match_date == match.kickoff_utc.date()
+    snap = db_session.scalar(
+        select(OddsSnapshot).where(
+            OddsSnapshot.match_id == match.id,
+            OddsSnapshot.bookmaker == "pinnacle",
+            OddsSnapshot.phase == "closing",
+            OddsSnapshot.market == "1x2",
+            OddsSnapshot.selection == "home",
+        )
+    )
+    assert snap is not None
+    assert snap.odds == float(first["psch"])
+    assert snap.line is None
+    assert snap.captured_at == match.kickoff_utc
+
+
+def test_kickoff_is_uk_local_converted_to_utc(db_session):
+    df = _df()
+    upsert_fd_season(db_session, df, "EPL", "2023-2024")
+    match = db_session.scalars(select(Match).order_by(Match.kickoff_utc)).first()
+    local = pd.Timestamp(df.iloc[0]["datetime"])  # BST in August: UTC = local - 1h
+    assert match.kickoff_utc.replace(tzinfo=None) == (local - pd.Timedelta(hours=1)).to_pydatetime()
+
+
+def test_missing_time_defaults_to_1500_local(db_session):
+    df = _df().head(1).copy()
+    df["datetime"] = pd.NaT
+    upsert_fd_season(db_session, df, "EPL", "2023-2024")
+    match = db_session.scalars(select(Match)).one()
+    assert match.kickoff_utc.hour == 14  # 15:00 BST
+
+
+def test_odds_columns_cover_expected_keys():
+    assert ("pinnacle", "closing", "1x2", "home") in FD_ODDS_COLUMNS
+    assert ("pinnacle", "closing", "ou", "over") in FD_ODDS_COLUMNS
+    assert {k[0] for k in FD_ODDS_COLUMNS} == {"pinnacle", "market_avg", "market_max"}
+
+
+def test_cached_calls_fetch_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("CACHE_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        return pd.DataFrame({"a": [1, 2]})
+
+    try:
+        a = cached("k", fetch, timedelta(hours=1))
+        b = cached("k", fetch, timedelta(hours=1))
+    finally:
+        get_settings.cache_clear()
+    assert len(calls) == 1
+    assert a.equals(b)
