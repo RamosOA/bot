@@ -91,3 +91,16 @@ def test_attach_is_idempotent(seeded):
     first = attach_xg(seeded, _us(), "EPL", "2023-2024", TeamMatcher.from_seed())
     second = attach_xg(seeded, _us(), "EPL", "2023-2024", TeamMatcher.from_seed())
     assert second == first
+
+
+def test_null_xg_rows_are_skipped_not_written(seeded):
+    us = _us()
+    us["xg_home"] = us["xg_home"].astype(object)
+    us.loc[0, "xg_home"] = None
+    us.loc[1, "xg_away"] = float("nan")
+    stats = attach_xg(seeded, us, "EPL", "2023-2024", TeamMatcher.from_seed())
+    assert stats.skipped_no_xg == 2
+    assert stats.attached == 27
+    assert len(stats.unmatched) == 1
+    assert seeded.scalars(select(Match).where(Match.home_xg.is_not(None))).all().__len__() == 27
+    assert seeded.scalars(select(Match).where(Match.away_xg.is_not(None))).all().__len__() == 27

@@ -27,6 +27,7 @@ SOURCE = "understat"
 class XgStats:
     attached: int
     unmatched: list[str] = field(default_factory=list)
+    skipped_no_xg: int = 0
 
 
 def fetch_us_season(comp_code: str, season: str) -> pd.DataFrame:
@@ -84,8 +85,12 @@ def attach_xg(
 
     attached = 0
     unmatched: list[str] = []
+    skipped = 0
     used: set[int] = set()
     for _, row in df.iterrows():
+        if pd.isna(row["xg_home"]) or pd.isna(row["xg_away"]):
+            skipped += 1
+            continue
         home_raw, away_raw = row["team_home"], row["team_away"]
         home_id, away_id = resolve(home_raw), resolve(away_raw)
         label = f"{home_raw} vs {away_raw} ({pd.Timestamp(row['datetime']).date()})"
@@ -112,4 +117,4 @@ def attach_xg(
         used.add(target.id)
         attached += 1
     session.flush()
-    return XgStats(attached, unmatched)
+    return XgStats(attached, unmatched, skipped)
