@@ -92,6 +92,37 @@
   "Wolverhampton",
   "Wolverhampton Wanderers FC"
  ],
+ "Ipswich Town": [
+  "Ipswich",
+  "Ipswich Town FC"
+ ],
+ "Leicester City": [
+  "Leicester",
+  "Leicester City FC"
+ ],
+ "Luton Town": [
+  "Luton",
+  "Luton Town FC"
+ ],
+ "Norwich City": [
+  "Norwich",
+  "Norwich City FC"
+ ],
+ "Sheffield United": [
+  "Sheffield Utd",
+  "Sheff Utd",
+  "Sheffield United FC"
+ ],
+ "Southampton": [
+  "Southampton FC"
+ ],
+ "Watford": [
+  "Watford FC"
+ ],
+ "West Bromwich Albion": [
+  "West Brom",
+  "West Bromwich"
+ ],
  "Deportivo Alavés": [
   "Alaves",
   "Alavés",
@@ -185,6 +216,37 @@
   "Villarreal CF",
   "Submarino Amarillo"
  ],
+ "Almería": [
+  "Almeria",
+  "UD Almería",
+  "UD Almeria"
+ ],
+ "Cádiz": [
+  "Cadiz",
+  "Cádiz CF",
+  "Cadiz CF"
+ ],
+ "Eibar": [
+  "SD Eibar"
+ ],
+ "Granada": [
+  "Granada CF"
+ ],
+ "Huesca": [
+  "SD Huesca"
+ ],
+ "Las Palmas": [
+  "UD Las Palmas"
+ ],
+ "Leganés": [
+  "Leganes",
+  "CD Leganés",
+  "CD Leganes"
+ ],
+ "Real Valladolid": [
+  "Valladolid",
+  "Real Valladolid CF"
+ ],
  "Atalanta": [
   "Atalanta BC",
   "La Dea"
@@ -263,6 +325,40 @@
  ],
  "Udinese": [
   "Udinese Calcio"
+ ],
+ "Benevento": [
+  "Benevento Calcio"
+ ],
+ "Brescia": [
+  "Brescia Calcio"
+ ],
+ "Crotone": [
+  "FC Crotone"
+ ],
+ "Empoli": [
+  "Empoli FC"
+ ],
+ "Frosinone": [
+  "Frosinone Calcio"
+ ],
+ "Monza": [
+  "AC Monza"
+ ],
+ "Salernitana": [
+  "US Salernitana"
+ ],
+ "Sampdoria": [
+  "UC Sampdoria"
+ ],
+ "SPAL": [
+  "Spal",
+  "SPAL 2013"
+ ],
+ "Spezia": [
+  "Spezia Calcio"
+ ],
+ "Venezia": [
+  "Venezia FC"
  ],
  "FC Augsburg": [
   "Augsburg"
@@ -357,6 +453,43 @@
   "Wolfsburg",
   "Wolfsburgo"
  ],
+ "Arminia Bielefeld": [
+  "Bielefeld",
+  "DSC Arminia Bielefeld"
+ ],
+ "VfL Bochum": [
+  "Bochum",
+  "VfL Bochum 1848"
+ ],
+ "Darmstadt 98": [
+  "Darmstadt",
+  "SV Darmstadt 98"
+ ],
+ "Fortuna Düsseldorf": [
+  "Fortuna Dusseldorf",
+  "Düsseldorf",
+  "Dusseldorf"
+ ],
+ "Greuther Fürth": [
+  "Greuther Furth",
+  "SpVgg Greuther Fürth",
+  "SpVgg Greuther Furth"
+ ],
+ "Hertha BSC": [
+  "Hertha",
+  "Hertha Berlin"
+ ],
+ "Holstein Kiel": [
+  "Kiel"
+ ],
+ "SC Paderborn 07": [
+  "Paderborn",
+  "SC Paderborn"
+ ],
+ "Schalke 04": [
+  "FC Schalke 04",
+  "Schalke"
+ ],
  "Angers": [
   "Angers SCO"
  ],
@@ -435,6 +568,44 @@
  ],
  "Toulouse": [
   "Toulouse FC"
+ ],
+ "AC Ajaccio": [
+  "Ajaccio"
+ ],
+ "Amiens": [
+  "Amiens SC"
+ ],
+ "Girondins de Bordeaux": [
+  "Bordeaux",
+  "FC Girondins de Bordeaux"
+ ],
+ "Clermont Foot": [
+  "Clermont",
+  "Clermont Foot 63"
+ ],
+ "Dijon": [
+  "Dijon FCO"
+ ],
+ "Montpellier": [
+  "Montpellier HSC"
+ ],
+ "Nîmes": [
+  "Nimes",
+  "Nîmes Olympique",
+  "Nimes Olympique"
+ ],
+ "Stade de Reims": [
+  "Reims"
+ ],
+ "Saint-Étienne": [
+  "St Etienne",
+  "Saint Etienne",
+  "AS Saint-Étienne",
+  "St-Etienne"
+ ],
+ "Troyes": [
+  "ESTAC Troyes",
+  "ESTAC"
  ],
  "Sporting CP": [
   "Sporting Lisboa",

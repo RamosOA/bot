@@ -130,7 +130,9 @@ class _TeamResolver:
                 self.created_raw.append(raw)
             return alias_team
         # Teams already seen in this competition only break fuzzy ties (exact seed wins).
-        result = match_in_competition(self.matcher, raw, self._competition_team_names())
+        result = match_in_competition(
+            self.matcher, raw, self._competition_team_names(), source=SOURCE
+        )
         if result.canonical is None:
             log.warning(
                 "football-data team %r unresolved (ambiguous=%s); creating Team by raw name",

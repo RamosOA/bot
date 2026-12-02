@@ -61,7 +61,7 @@ def attach_xg(
             select(TeamAlias.team_id).where(TeamAlias.source == SOURCE, TeamAlias.alias == raw)
         )
         if team_id is None:
-            result = match_in_competition(matcher, raw, teams)
+            result = match_in_competition(matcher, raw, teams, source=SOURCE)
             team_id = teams.get(result.canonical) if result.canonical else None
             if team_id is None:
                 # Teams outside the seed were stored under their raw football-data name.

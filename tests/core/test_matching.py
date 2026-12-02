@@ -200,3 +200,14 @@ def test_match_in_competition_prefers_exact_seed_over_fuzzy_known(matcher):
     known = ["Atlético de Madrid", "Real Betis"]
     assert match_in_competition(matcher, "atletico", known).canonical == "Atlético de Madrid"
     assert match_in_competition(matcher, "Barcelon", ["Barcelona"]).canonical == "Barcelona"
+
+
+def test_source_aliases_are_scoped_and_validated():
+    m = TeamMatcher(
+        {"Inter de Milán": ["Inter Milan"]}, {"footballdata": {"Inter": "Inter de Milán"}}
+    )
+    assert m.match_source("footballdata", "inter") == "Inter de Milán"
+    assert m.match_source("understat", "Inter") is None
+    assert m.match("Inter").score < 100
+    with pytest.raises(ValueError, match="unknown"):
+        TeamMatcher({"A": []}, {"footballdata": {"X": "B"}})

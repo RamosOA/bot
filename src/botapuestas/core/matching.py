@@ -39,8 +39,20 @@ class MatchResult:
 class TeamMatcher:
     """Resuelve nombres de equipos (de cualquier fuente) a su nombre canónico."""
 
-    def __init__(self, aliases: dict[str, list[str]]):
+    def __init__(
+        self,
+        aliases: dict[str, list[str]],
+        source_aliases: dict[str, dict[str, str]] | None = None,
+    ):
         self.aliases = aliases
+        # Spellings that are unambiguous only inside one data source ("Inter" in football-data is
+        # always Inter de Milán, but a bare "Inter" is generic across the whole seed).
+        self.source_aliases: dict[str, dict[str, str]] = {}
+        for source, mapping in (source_aliases or {}).items():
+            for raw, canonical in mapping.items():
+                if canonical not in aliases:
+                    raise ValueError(f"source alias {source}:{raw!r} -> unknown {canonical!r}")
+                self.source_aliases.setdefault(source, {})[_literal(raw)] = canonical
         names = [(n, c) for c, ns in aliases.items() for n in [c, *ns]]
         token_owners: dict[str, set[str]] = {}
         for name, canonical in names:
@@ -62,12 +74,16 @@ class TeamMatcher:
 
     @classmethod
     def from_seed(cls) -> "TeamMatcher":
-        text = (
-            resources.files("botapuestas.data")
-            .joinpath("team_aliases.json")
-            .read_text(encoding="utf-8")
-        )
-        return cls(json.loads(text))
+        data = resources.files("botapuestas.data")
+
+        def load(name: str):
+            return json.loads(data.joinpath(name).read_text(encoding="utf-8"))
+
+        return cls(load("team_aliases.json"), load("source_aliases.json"))
+
+    def match_source(self, source: str, query: str) -> str | None:
+        """Canonical for ``query`` if it is a seed alias scoped to ``source``; else None."""
+        return self.source_aliases.get(source, {}).get(_literal(query))
 
     def match(self, query: str, restrict_to: Iterable[str] | None = None) -> MatchResult:
         key = normalize_name(query)
@@ -113,14 +129,20 @@ class TeamMatcher:
         return MatchResult(None, top_score, [name for name, _ in ranked[:3]])
 
 
-def match_in_competition(matcher: TeamMatcher, query: str, known: Iterable[str]) -> MatchResult:
+def match_in_competition(
+    matcher: TeamMatcher, query: str, known: Iterable[str], *, source: str | None = None
+) -> MatchResult:
     """Resuelve ``query`` usando los equipos ya vistos en la competición solo como desempate.
+
+    Un alias de la semilla propio de ``source`` (p. ej. "Inter" en football-data) gana a todo.
 
     Un resultado restringido a ``known`` se acepta directamente solo si es exacto; si no, manda
     la semilla completa (un recién ascendido como "Paris FC" casa exacto con su canónico aunque
     aún no sea conocido). La restricción solo desempata cuando la semilla completa es ambigua y
     el candidato restringido está entre sus candidatos difusos.
     """
+    if source is not None and (scoped := matcher.match_source(source, query)) is not None:
+        return MatchResult(scoped, 100.0, [scoped])
     known = list(known)
     restricted = matcher.match(query, restrict_to=known) if known else None
     if restricted is not None and restricted.canonical is not None and restricted.score >= 100:
