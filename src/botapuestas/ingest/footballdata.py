@@ -10,7 +10,7 @@ Conventions:
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
@@ -62,6 +62,7 @@ class IngestStats:
     matches_upserted: int
     odds_upserted: int
     odds_skipped_nan: int
+    columns_missing: list[str] = field(default_factory=list)
 
 
 def fetch_fd_season(comp_code: str, season: str) -> pd.DataFrame:
@@ -146,6 +147,14 @@ def upsert_fd_season(
 ) -> IngestStats:
     """Idempotently upsert matches and odds snapshots from a football-data DataFrame."""
     resolver = _TeamResolver(session, comp_code)
+    columns_missing = sorted({c for c in FD_ODDS_COLUMNS.values() if c not in df.columns})
+    if columns_missing:
+        log.warning(
+            "football-data %s %s: mapped odds columns missing from DataFrame: %s",
+            comp_code,
+            season,
+            columns_missing,
+        )
     matches = odds = skipped = 0
     for _, row in df.iterrows():
         kickoff = _kickoff_utc(row)
@@ -200,4 +209,4 @@ def upsert_fd_season(
             )
             odds += 1
     session.flush()
-    return IngestStats(matches, odds, skipped)
+    return IngestStats(matches, odds, skipped, columns_missing)

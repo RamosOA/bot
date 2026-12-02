@@ -91,3 +91,16 @@ def test_cached_calls_fetch_once(tmp_path, monkeypatch):
         get_settings.cache_clear()
     assert len(calls) == 1
     assert a.equals(b)
+
+
+def test_missing_mapped_column_is_reported(db_session, caplog):
+    df = _df().drop(columns=["pc>2.5"])
+    with caplog.at_level("WARNING", logger="botapuestas.ingest.footballdata"):
+        stats = upsert_fd_season(db_session, df, "EPL", "2023-2024")
+    assert stats.columns_missing == ["pc>2.5"]
+    assert "pc>2.5" in caplog.text
+    assert stats.matches_upserted == 30
+
+
+def test_no_missing_columns_by_default(db_session):
+    assert upsert_fd_season(db_session, _df(), "EPL", "2023-2024").columns_missing == []
