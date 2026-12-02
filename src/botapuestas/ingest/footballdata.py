@@ -38,6 +38,8 @@ FD_ODDS_COLUMNS: dict[tuple[str, str, str, str], str] = {
     ("pinnacle", "closing", "1x2", "home"): "psch",
     ("pinnacle", "closing", "1x2", "draw"): "pscd",
     ("pinnacle", "closing", "1x2", "away"): "psca",
+    ("pinnacle", "pre", "ou", "over"): "p>2.5",
+    ("pinnacle", "pre", "ou", "under"): "p<2.5",
     ("pinnacle", "closing", "ou", "over"): "pc>2.5",
     ("pinnacle", "closing", "ou", "under"): "pc<2.5",
     ("market_avg", "pre", "1x2", "home"): "avg_h",

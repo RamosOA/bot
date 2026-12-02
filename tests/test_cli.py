@@ -1,0 +1,225 @@
+from contextlib import contextmanager
+from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from sqlalchemy import select
+from typer.testing import CliRunner
+
+from botapuestas import cli
+from botapuestas.backtest import tune as tune_module
+from botapuestas.backtest.tune import TuneGrid
+from botapuestas.backtest.walkforward import load_matches
+from botapuestas.db.models import Match, ModelRun, OddsSnapshot, Team
+from botapuestas.ingest import pipeline
+from botapuestas.ingest.footballdata import IngestStats
+from botapuestas.models.markets import markets_from_lambdas
+
+runner = CliRunner()
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+N_TEAMS = 6
+ROUNDS = 2 * (N_TEAMS - 1)
+SEASONS = ["2021-2022", "2022-2023", "2023-2024"]
+SMALL_GRID = TuneGrid(
+    xi=(0.001,), alpha_goals=(1.0, 0.6), blend_w=(0.5, 1.0), calibration=("none", "platt")
+)
+BOOKS = [("pinnacle", "pre", 0.03), ("pinnacle", "closing", 0.025), ("market_avg", "pre", 0.07)]
+SELECTIONS = [
+    ("1x2", None, "home", "1x2:home"),
+    ("1x2", None, "draw", "1x2:draw"),
+    ("1x2", None, "away", "1x2:away"),
+    ("ou", 2.5, "over", "ou:2.5:over"),
+    ("ou", 2.5, "under", "ou:2.5:under"),
+]
+
+
+@pytest.fixture
+def use_db(db_session, monkeypatch):
+    @contextmanager
+    def fake_session():
+        yield db_session
+        db_session.commit()
+
+    monkeypatch.setattr(cli, "_session", fake_session)
+    return db_session
+
+
+def seed_league(session, synthetic_league, comp="EPL"):
+    """3 synthetic seasons with Pinnacle/market odds derived from the true lambdas."""
+    df = synthetic_league(seed=7, n_teams=N_TEAMS, seasons=3)
+    teams = {}
+    for name in sorted(set(df["home"]) | set(df["away"])):
+        team = Team(name=f"{comp}-{name}")
+        session.add(team)
+        teams[name] = team
+    session.flush()
+    rng = np.random.default_rng(11)
+    for row in df.itertuples():
+        kickoff = row.kickoff_utc.to_pydatetime()
+        match = Match(
+            competition_code=comp,
+            season=SEASONS[(row.round - 1) // ROUNDS],
+            kickoff_utc=kickoff,
+            match_date=kickoff.date(),
+            home_team_id=teams[row.home].id,
+            away_team_id=teams[row.away].id,
+            home_goals=row.home_goals,
+            away_goals=row.away_goals,
+            home_xg=row.home_xg,
+            away_xg=row.away_xg,
+            status="finished",
+        )
+        session.add(match)
+        session.flush()
+        fair = markets_from_lambdas(row.true_lh, row.true_la, 0.0)
+        for book, phase, margin in BOOKS:
+            for market, line, selection, key in SELECTIONS:
+                p = min(max(fair[key].win * rng.uniform(0.95, 1.05), 0.02), 0.95)
+                session.add(
+                    OddsSnapshot(
+                        match_id=match.id,
+                        bookmaker=book,
+                        phase=phase,
+                        market=market,
+                        selection=selection,
+                        line=line,
+                        odds=round(1 / (p * (1 + margin)), 3),
+                        captured_at=kickoff - timedelta(hours=1),
+                    )
+                )
+    session.flush()
+
+
+def test_parse_seasons_range_list_and_mixed():
+    assert cli.parse_seasons("2019-2020:2021-2022") == ["2019-2020", "2020-2021", "2021-2022"]
+    assert cli.parse_seasons("2023-2024,2025-2026") == ["2023-2024", "2025-2026"]
+    assert cli.parse_seasons("2023-2024:2024-2025,2024-2025") == ["2023-2024", "2024-2025"]
+    for bad in ("2023", "2023-2025", "a-b", "2020-2021:2021-2022:2022-2023", ""):
+        with pytest.raises(ValueError):
+            cli.parse_seasons(bad)
+
+
+def test_parse_competitions():
+    assert cli.parse_competitions("TOP5") == ["EPL", "LALIGA", "SERIEA", "BUNDESLIGA", "LIGUE1"]
+    assert cli.parse_competitions("epl,LALIGA") == ["EPL", "LALIGA"]
+    with pytest.raises(ValueError, match="sin fuente de datos todavía"):
+        cli.parse_competitions("UCL")
+    with pytest.raises(ValueError, match="desconocida"):
+        cli.parse_competitions("XXX")
+
+
+def test_ingest_history_top5_calls_ingestion_ten_times(use_db, monkeypatch):
+    calls = []
+
+    def fake_ingest_season(session, comp, season, **kwargs):
+        calls.append((comp, season))
+        return pipeline.SeasonResult(comp, season, IngestStats(380, 3000, 5))
+
+    monkeypatch.setattr(pipeline, "ingest_season", fake_ingest_season)
+    result = runner.invoke(
+        cli.app, ["ingest-history", "--competitions", "TOP5", "--seasons", "2023-2024:2024-2025"]
+    )
+    assert result.exit_code == 0, result.output
+    assert len(calls) == 10
+    assert ("LIGUE1", "2024-2025") in calls
+    assert "EPL 2023-2024" in result.output
+
+
+def test_ingest_history_without_source_fails(use_db, monkeypatch):
+    monkeypatch.setattr(pipeline, "ingest_season", lambda *a, **k: pytest.fail("no debe ingerir"))
+    result = runner.invoke(
+        cli.app, ["ingest-history", "--competitions", "UCL", "--seasons", "2023-2024"]
+    )
+    assert result.exit_code != 0
+    assert "sin fuente de datos todavía (ver Fase 0)" in result.output
+
+
+def test_ingest_season_caches_and_throttles(db_session, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "botapuestas.ingest.cache.get_settings", lambda: SimpleNamespace(cache_dir=tmp_path)
+    )
+    fd_df = pd.read_parquet(FIXTURES / "fd_epl_2324_sample.parquet")
+    us_df = pd.read_parquet(FIXTURES / "us_epl_2324_sample.parquet")
+    fetched = []
+
+    def fetch_fd(comp, season):
+        fetched.append(("fd", season))
+        return fd_df
+
+    def fetch_us(comp, season):
+        fetched.append(("us", season))
+        return us_df
+
+    sleeps = []
+    throttle = pipeline.Throttle(sleeps.append)
+    for season in ("2023-2024", "2024-2025", "2023-2024"):  # last one is served from cache
+        res = pipeline.ingest_season(
+            db_session, "EPL", season, throttle=throttle, fetch_fd=fetch_fd, fetch_us=fetch_us
+        )
+        assert res.fd.matches_upserted == 30
+    assert fetched == [
+        ("fd", "2023-2024"),
+        ("us", "2023-2024"),
+        ("fd", "2024-2025"),
+        ("us", "2024-2025"),
+    ]
+    assert sleeps == [2.0, 2.0]  # one per site, only before the second live download
+
+
+def test_tune_caches_raw_predictions(db_session, synthetic_league, monkeypatch):
+    seed_league(db_session, synthetic_league)
+    matches = load_matches(db_session, "EPL", SEASONS)
+    n_fits = []
+    original = tune_module.predict_raw
+
+    def counting(*args, **kwargs):
+        n_fits.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tune_module, "predict_raw", counting)
+    result = tune_module.tune(matches, SEASONS[-1], SMALL_GRID)
+    assert len(n_fits) == result.n_fits == 2  # xi x alpha only
+    assert len(result.results) == 2 * 2 * 2
+    assert result.best_metrics["ll_1x2"] == min(ll for _, ll in result.results if ll == ll)
+
+
+def test_tune_then_backtest_end_to_end(use_db, synthetic_league, monkeypatch, tmp_path):
+    seed_league(use_db, synthetic_league)
+    monkeypatch.setattr(tune_module, "DEFAULT_GRID", SMALL_GRID)
+    reports = tmp_path / "reports"
+    backtest_args = [
+        "backtest",
+        "--competitions",
+        "EPL",
+        "--seasons",
+        SEASONS[-1],
+        "--reports-dir",
+        str(reports),
+    ]
+
+    fail = runner.invoke(cli.app, backtest_args)  # no tune yet -> clear error
+    assert fail.exit_code != 0
+    assert "ejecuta primero tune" in fail.output
+
+    for _ in range(2):  # the second run must unselect the first
+        res = runner.invoke(cli.app, ["tune", "--competition", "EPL", "--val-season", SEASONS[-1]])
+        assert res.exit_code == 0, res.output
+    runs = use_db.scalars(
+        select(ModelRun).where(ModelRun.kind == "tune").order_by(ModelRun.id)
+    ).all()
+    assert [r.selected for r in runs] == [False, True]
+    assert runs[-1].competition_code == "EPL"
+    assert set(runs[-1].params) == {"xi", "alpha_goals", "blend_w", "calibration"}
+    assert runs[-1].metrics["ll_1x2"] > 0
+
+    res = runner.invoke(cli.app, backtest_args)
+    assert res.exit_code == 0, res.output
+    run = use_db.scalars(select(ModelRun).where(ModelRun.kind == "backtest")).one()
+    assert run.params == runs[-1].params
+    assert {r["market_family"] for r in run.metrics["summary"]} == {"1x2", "ou:2.5"}
+    files = list(reports.glob("backtest-*.md"))
+    assert len(files) == 1
+    assert "Informe de backtest" in files[0].read_text(encoding="utf-8")

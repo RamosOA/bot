@@ -11,6 +11,7 @@ market. Closing odds are only carried through for evaluation (CLV, market log-lo
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import numpy as np
@@ -147,15 +148,27 @@ def load_matches(session: Session, comp_code: str, seasons: list[str]) -> pd.Dat
     return pd.concat([df, odds_frame], axis=1)
 
 
-def run_walkforward(
+@dataclass
+class RawPredictions:
+    """Raw (uncalibrated, unblended) walk-forward output; depends only on ``xi``/``alpha_goals``.
+
+    ``seasons`` holds ``(season, rows, p_model, won)`` in chronological order.
+    """
+
+    seasons: list[tuple[str, pd.DataFrame, np.ndarray, np.ndarray]]
+
+
+def predict_raw(
     matches: pd.DataFrame,
     test_seasons: list[str],
     params: ModelParams,
     refit_every_days: int = 7,
     warmup_seasons: int = 2,
-) -> pd.DataFrame:
-    """Walk-forward predictions: one row per test match x selection of ``1x2`` and ``ou:2.5``.
+) -> RawPredictions:
+    """Fit the models walk-forward and return raw probabilities (the expensive part).
 
+    Only ``params.xi`` and ``params.alpha_goals`` are used; ``blend_w`` and ``calibration`` are
+    applied later by :func:`finalize_predictions`, so one result serves many such combinations.
     Matches without a result are ignored. Training data for a block is every played match
     (any season) dated strictly before the block start; ``warmup_seasons`` only checks that
     that many complete seasons precede the first test season.
@@ -191,18 +204,37 @@ def run_walkforward(
     _check_warmup(played, day, ordered[0], warmup_seasons)
 
     model_frame = played[_MODEL_COLUMNS]
-    outputs: list[pd.DataFrame] = []
-    previous: tuple[str, np.ndarray, np.ndarray] | None = None  # (season, p_model, won)
+    seasons = []
     for season in ordered:
         rows = played[played["season"] == season]
         p_model = _predict_season(rows, model_frame, day, params, refit_every_days)
-        won = _won_matrix(rows)
+        seasons.append((season, rows, p_model, _won_matrix(rows)))
+    return RawPredictions(seasons)
+
+
+def finalize_predictions(raw: RawPredictions, params: ModelParams) -> pd.DataFrame:
+    """Calibrate (fitted on the previous test season) and blend raw predictions; cheap."""
+    outputs: list[pd.DataFrame] = []
+    previous: tuple[str, np.ndarray, np.ndarray] | None = None  # (season, p_model, won)
+    for season, rows, p_model, won in raw.seasons:
         calibrators = None
         if params.calibration != "none" and previous is not None:
             calibrators = _fit_calibrators(previous, season, params.calibration)
         outputs.append(_season_output(rows, p_model, won, calibrators, params.blend_w))
         previous = (season, p_model, won)
     return pd.concat(outputs, ignore_index=True)[OUTPUT_COLUMNS]
+
+
+def run_walkforward(
+    matches: pd.DataFrame,
+    test_seasons: list[str],
+    params: ModelParams,
+    refit_every_days: int = 7,
+    warmup_seasons: int = 2,
+) -> pd.DataFrame:
+    """Walk-forward predictions: one row per test match x selection of ``1x2`` and ``ou:2.5``."""
+    raw = predict_raw(matches, test_seasons, params, refit_every_days, warmup_seasons)
+    return finalize_predictions(raw, params)
 
 
 def _order_test_seasons(played: pd.DataFrame, day: pd.Series, test_seasons: list[str]) -> list[str]:

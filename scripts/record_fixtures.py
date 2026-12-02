@@ -40,6 +40,7 @@ TEAMS = [
 
 def synthetic() -> pd.DataFrame:
     rng = np.random.default_rng(2324)
+    rng_p = np.random.default_rng(2324 + 2)  # separate stream: keeps the other columns stable
     rows = []
     for i in range(30):
         h, a = TEAMS[(2 * i) % 20], TEAMS[(2 * i + 1) % 20]
@@ -65,6 +66,8 @@ def synthetic() -> pd.DataFrame:
         for suffix, base in (("pc", 1.9), ("avg", 1.85), ("avg_c", 1.83)):
             row[f"{suffix}>2.5"] = round(base + rng.normal(0, 0.1), 2)
             row[f"{suffix}<2.5"] = round(1 / (1.03 - 1 / base) + rng.normal(0, 0.05), 2)
+        row["p>2.5"] = round(1.9 + rng_p.normal(0, 0.1), 2)
+        row["p<2.5"] = round(1 / (1.03 - 1 / 1.9) + rng_p.normal(0, 0.05), 2)
         rows.append(row)
     return pd.DataFrame(rows)
 
