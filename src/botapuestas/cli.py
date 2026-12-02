@@ -119,6 +119,10 @@ def ingest_history(
             typer.echo(f"  no emparejado: {msg}")
         for name in res.fd.teams_created_raw:
             typer.echo(f"  equipo creado sin nombre canónico: {name!r}")
+    no_xg = [key for key, res in results.items() if res.xg_error]
+    if no_xg:
+        # Not an error: models fall back to goals only where xG is missing.
+        typer.echo(f"Temporadas sin xG (Understat no disponible): {', '.join(no_xg)}")
     raw_teams = sorted({n for res in results.values() for n in res.fd.teams_created_raw})
     if raw_teams:
         raise _fail(

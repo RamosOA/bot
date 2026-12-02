@@ -429,3 +429,20 @@ def test_backtest_status_needs_two_out_of_sample_seasons(
     report = next(tmp_path.glob("backtest-*.md")).read_text(encoding="utf-8")
     assert f"temporadas fuera de muestra: {n_oos}" in report
     assert f"| {expected} |" in report
+
+
+def test_ingest_history_lists_seasons_without_xg_and_exits_zero(use_db, monkeypatch):
+    def fake_ingest_season(session, comp, season, **kwargs):
+        error = "Expecting value: line 1 column 1 (char 0)" if season == "2023-2024" else None
+        return pipeline.SeasonResult(comp, season, IngestStats(380, 3000, 5), xg_error=error)
+
+    monkeypatch.setattr(pipeline, "ingest_season", fake_ingest_season)
+    result = runner.invoke(
+        cli.app,
+        ["ingest-history", "--competitions", "EPL,LIGUE1", "--seasons", "2023-2024:2024-2025"],
+    )
+    assert result.exit_code == 0, result.output
+    assert "Temporadas sin xG (Understat no disponible): EPL 2023-2024, LIGUE1 2023-2024" in (
+        result.output
+    )
+    assert "EPL 2024-2025" in result.output

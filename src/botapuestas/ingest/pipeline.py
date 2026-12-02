@@ -29,6 +29,8 @@ class SeasonResult:
     season: str
     fd: IngestStats
     xg: XgStats = field(default_factory=lambda: XgStats(attached=0))
+    # Set when Understat could not be fetched: the season was ingested without xG.
+    xg_error: str | None = None
 
 
 class Throttle:
@@ -69,7 +71,13 @@ def ingest_season(
 
     fd_df = cached(f"fd_{comp_code}_{season}", live("footballdata", fetch_fd), CACHE_MAX_AGE)
     fd_stats = upsert_fd_season(session, fd_df, comp_code, season)
-    us_df = cached(f"us_{comp_code}_{season}", live("understat", fetch_us), CACHE_MAX_AGE)
+    try:
+        us_df = cached(f"us_{comp_code}_{season}", live("understat", fetch_us), CACHE_MAX_AGE)
+    except Exception as exc:  # any scraper/HTTP/JSON failure: xG is optional
+        logger.warning(
+            "Understat no disponible para %s %s: %s; se continúa sin xG", comp_code, season, exc
+        )
+        return SeasonResult(comp_code, season, fd_stats, xg_error=f"{type(exc).__name__}: {exc}")
     xg_stats = attach_xg(session, us_df, comp_code, season, matcher or TeamMatcher.from_seed())
     return SeasonResult(comp_code, season, fd_stats, xg_stats)
 
