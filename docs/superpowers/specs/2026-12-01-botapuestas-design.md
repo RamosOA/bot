@@ -70,7 +70,19 @@ El bot es un **analista y consejero**, no un ejecutor: estudia estadísticas y n
 | 2. Fork de un bot open-source existente | Arranque rápido | Ninguno trae BetPlay, Telegram conversacional ni noticias; calidad desigual; acabaría reescrito | Descartado |
 | 3. Orquestación visual (n8n) + modelos Python | Flujos visibles | Lógica de apuestas difícil de testear y versionar | Descartado |
 
-**Hosting** (decidido por el usuario): Oracle Cloud Always Free (A). Respaldo si Oracle falla o no acepta la tarjeta: arquitectura serverless (Cloudflare Workers + GitHub Actions + BD gratuita). El código debe poder migrar sin reescritura (servicios desacoplados por configuración, sin dependencias de APIs propietarias de Oracle salvo Object Storage, que es compatible S3).
+**Hosting — ACTUALIZADO 2026-12-01 (decisión del usuario):** el usuario no tiene tarjeta de crédito y Oracle la exige, así que se activa el **plan B sin tarjeta**:
+
+| Pieza | Servicio gratuito sin tarjeta |
+|---|---|
+| Tareas programadas (ingesta, modelos, noticias, cuotas, paper trading, liquidación) | GitHub Actions en un repositorio **público** (minutos ilimitados; secretos en GitHub Secrets, nunca en el código) |
+| Base de datos | Neon (PostgreSQL gratuito; mismo esquema y migraciones) |
+| Asistente de Telegram con respuesta inmediata | Cloudflare Workers (webhook) que lee datos precalculados de Neon y llama a la cadena de LLM |
+| Panel | Streamlit Community Cloud (con login de la plataforma) |
+| Copias | `pg_dump` diario desde Actions como artifact cifrado |
+
+Consecuencias: la latencia mínima de las tareas programadas es la de los cron de Actions (pueden retrasarse 5–15 min); los análisis bajo demanda del asistente se sirven de predicciones precalculadas para los partidos de los próximos 7 días y, si falta alguno, se lanza un workflow bajo demanda. Las secciones 3, 6, 12 y 14 que mencionan Oracle/Tailscale quedan sustituidas por esta tabla; el plan 1E se escribirá sobre ella.
+
+*Decisión original (descartada):* Oracle Cloud Always Free (A). Respaldo si Oracle falla o no acepta la tarjeta: arquitectura serverless (Cloudflare Workers + GitHub Actions + BD gratuita). El código debe poder migrar sin reescritura (servicios desacoplados por configuración, sin dependencias de APIs propietarias de Oracle salvo Object Storage, que es compatible S3).
 
 ## 5. Decisiones del usuario (no reabrir)
 

@@ -11,3 +11,4 @@ reports/*.html
 .ruff_cache/
 .superpowers/
 .worktrees/
+.playwright-mcp/
