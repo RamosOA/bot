@@ -1,0 +1,13 @@
+herramientas/
+.env
+.venv/
+__pycache__/
+data/cache/
+spikes/**/out/
+*.parquet
+!tests/fixtures/*.parquet
+reports/*.html
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+.worktrees/
