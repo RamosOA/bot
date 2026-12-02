@@ -1,11 +1,13 @@
 """Búsqueda tolerante de equipos por nombre/alias."""
 
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 
 from rapidfuzz import fuzz, process
+from unidecode import unidecode
 
 from botapuestas.core.names import normalize_name
 
@@ -13,6 +15,14 @@ ACCEPT_SCORE = 88.0
 ACCEPT_MARGIN = 6.0
 AMBIGUOUS_SCORE = 80.0
 MIN_SCORE = 70.0
+# Los alias más cortos (OL, OM, DIM...) solo valen por coincidencia exacta: en difuso
+# casan como subcadena de cualquier consulta.
+MIN_FUZZY_KEY_LEN = 4
+
+
+def _literal(name: str) -> str:
+    """Como normalize_name pero conservando FC/CF/de...: distingue "Paris FC" de "Paris"."""
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", unidecode(name).lower().replace(".", "")).split())
 
 
 @dataclass
@@ -31,13 +41,24 @@ class TeamMatcher:
 
     def __init__(self, aliases: dict[str, list[str]]):
         self.aliases = aliases
+        names = [(n, c) for c, ns in aliases.items() for n in [c, *ns]]
+        token_owners: dict[str, set[str]] = {}
+        for name, canonical in names:
+            for token in normalize_name(name).split():
+                token_owners.setdefault(token, set()).add(canonical)
+        # nombre literal (con FC, de...) -> canónicos
+        self._literal: dict[str, set[str]] = {}
         # alias normalizado -> canónicos que lo reclaman
         self._index: dict[str, set[str]] = {}
-        for canonical, names in aliases.items():
-            for name in [canonical, *names]:
-                key = normalize_name(name)
-                if key:
-                    self._index.setdefault(key, set()).add(canonical)
+        for name, canonical in names:
+            literal, key = _literal(name), normalize_name(name)
+            if literal:
+                self._literal.setdefault(literal, set()).add(canonical)
+            # "Paris FC" -> "paris" o "Racing Club" -> "racing" son palabras genéricas
+            # si otro club las comparte: solo valen en su forma literal.
+            weak = literal != key and " " not in key and token_owners[key] != {canonical}
+            if key and not weak:
+                self._index.setdefault(key, set()).add(canonical)
 
     @classmethod
     def from_seed(cls) -> "TeamMatcher":
@@ -57,13 +78,19 @@ class TeamMatcher:
         def visible(owners: set[str]) -> set[str]:
             return owners if allowed is None else owners & allowed
 
-        exact = visible(self._index.get(key, set()))
+        exact = visible(self._literal.get(_literal(query), set())) or visible(
+            self._index.get(key, set())
+        )
         if len(exact) == 1:
             return MatchResult(next(iter(exact)), 100.0, list(exact))
         if len(exact) > 1:
             return MatchResult(None, 100.0, sorted(exact))
 
-        choices = [k for k, owners in self._index.items() if visible(owners)]
+        choices = [
+            k
+            for k, owners in self._index.items()
+            if len(k) >= MIN_FUZZY_KEY_LEN and visible(owners)
+        ]
         if not choices:
             return MatchResult(None, 0.0, [])
         best: dict[str, float] = {}
