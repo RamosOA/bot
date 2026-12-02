@@ -170,3 +170,18 @@ def test_row_with_same_home_and_away_team_is_skipped(db_session, caplog):
     assert stats.matches_upserted == 1
     assert db_session.scalar(select(func.count()).select_from(Match)) == 1
     assert "Paris SG" in caplog.text
+
+
+def test_non_numeric_or_invalid_odds_cells_are_skipped(db_session):
+    df = _rows(
+        [("2025-08-16", "Lyon", "Nantes", 1, 0), ("2025-08-17", "Nantes", "Lyon", 0, 2)],
+        psh=[" ", 2.1],
+        psd=["n/a", 1.0],
+        psa=[3.4, 3.2],
+    )
+    stats = upsert_fd_season(db_session, df, "LIGUE1", "2025-2026")
+    assert stats.matches_upserted == 2
+    assert stats.odds_upserted == 3
+    assert stats.odds_skipped_invalid == 3
+    stored = db_session.scalars(select(OddsSnapshot.odds)).all()
+    assert sorted(stored) == [2.1, 3.2, 3.4]

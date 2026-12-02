@@ -66,6 +66,7 @@ class IngestStats:
     odds_skipped_nan: int
     columns_missing: list[str] = field(default_factory=list)
     rows_skipped_same_team: int = 0
+    odds_skipped_invalid: int = 0
 
 
 def fetch_fd_season(comp_code: str, season: str) -> pd.DataFrame:
@@ -155,7 +156,7 @@ def upsert_fd_season(
             season,
             columns_missing,
         )
-    matches = odds = skipped = same_team = 0
+    matches = odds = skipped = same_team = invalid = 0
     for _, row in df.iterrows():
         kickoff = _kickoff_utc(row)
         home_id = resolver.resolve(row["team_home"])
@@ -204,6 +205,17 @@ def upsert_fd_season(
             if value is None or pd.isna(value):
                 skipped += 1
                 continue
+            price = pd.to_numeric(value, errors="coerce")
+            if pd.isna(price) or price <= 1.0:
+                log.warning(
+                    "football-data %s %s: invalid odds %r in column %s; skipped",
+                    comp_code,
+                    season,
+                    value,
+                    col,
+                )
+                invalid += 1
+                continue
             o = insert(OddsSnapshot).values(
                 match_id=match_id,
                 bookmaker=bookmaker,
@@ -211,7 +223,7 @@ def upsert_fd_season(
                 market=market,
                 selection=selection,
                 line=OU_LINE if market == "ou" else None,
-                odds=float(value),
+                odds=float(price),
                 captured_at=kickoff,
             )
             session.execute(
@@ -222,4 +234,11 @@ def upsert_fd_season(
             )
             odds += 1
     session.flush()
-    return IngestStats(matches, odds, skipped, columns_missing, rows_skipped_same_team=same_team)
+    return IngestStats(
+        matches,
+        odds,
+        skipped,
+        columns_missing,
+        rows_skipped_same_team=same_team,
+        odds_skipped_invalid=invalid,
+    )
