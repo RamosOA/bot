@@ -199,9 +199,17 @@ def backtest(
             params = ModelParams(**tuned.params)
             matches = load_matches(session, comp, _all_seasons(session, comp))
             try:
-                preds = run_walkforward(matches, season_list, params)
+                wf_seasons = sorted(season_list)
+                calibration_applied = params.calibration != "none"
+                if calibration_applied:
+                    # Calibrators for the first requested season are fitted on the prior season.
+                    prior = tune_module.previous_season(wf_seasons[0])
+                    wf_seasons = [prior, *wf_seasons]
+                preds = run_walkforward(matches, wf_seasons, params)
+                preds = preds[preds["season"].isin(season_list)]
             except ValueError as exc:
-                raise _fail(f"{comp}: {exc}") from exc
+                hint = " (la calibración necesita la temporada previa y su calentamiento)"
+                raise _fail(f"{comp}: {exc}{hint if calibration_applied else ''}") from exc
             summary = simulate_value_bets(preds).summary
             session.add(
                 ModelRun(
@@ -209,12 +217,18 @@ def backtest(
                     competition_code=comp,
                     params=asdict(params),
                     metrics=_jsonable(
-                        {"seasons": season_list, "summary": summary.to_dict("records")}
+                        {
+                            "seasons": season_list,
+                            "calibration_applied": calibration_applied,
+                            "summary": summary.to_dict("records"),
+                        }
                     ),
                     selected=False,
                 )
             )
-            sections.append(render_report(summary, params, now))
+            sections.append(
+                render_report(summary, params, now, calibration_applied=calibration_applied)
+            )
     reports_dir.mkdir(parents=True, exist_ok=True)
     path = reports_dir / f"backtest-{now:%Y%m%d}.md"
     path.write_text("\n\n---\n\n".join(sections), encoding="utf-8")

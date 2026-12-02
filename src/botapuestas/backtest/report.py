@@ -37,7 +37,12 @@ def _num(v: float) -> str:
     return "n/d" if v is None or math.isnan(v) else f"{v:.4f}"
 
 
-def render_report(summary: pd.DataFrame, params: ModelParams, generated_at: datetime) -> str:
+def render_report(
+    summary: pd.DataFrame,
+    params: ModelParams,
+    generated_at: datetime,
+    calibration_applied: bool | None = None,
+) -> str:
     lines = [
         "# Informe de backtest",
         "",
@@ -49,6 +54,11 @@ def render_report(summary: pd.DataFrame, params: ModelParams, generated_at: date
         f"- alpha_goals: {params.alpha_goals}",
         f"- blend_w: {params.blend_w}",
         f"- calibración: {params.calibration}",
+        *(
+            []
+            if calibration_applied is None
+            else [f"- calibración aplicada: {'sí' if calibration_applied else 'no'}"]
+        ),
         "",
         "## Resultados por segmento",
         "",

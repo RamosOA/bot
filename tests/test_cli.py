@@ -271,3 +271,81 @@ def test_tune_without_enough_warmup_fails_in_spanish(db_session, synthetic_leagu
     matches = load_matches(db_session, "EPL", SEASONS[1:])  # only 1 season before val-1
     with pytest.raises(ValueError, match="no se puede ajustar"):
         tune_module.tune(matches, SEASONS[-1], SMALL_GRID)
+
+
+def _insert_tuned(session, calibration):
+    session.add(
+        ModelRun(
+            kind="tune",
+            competition_code="EPL",
+            params={"xi": 0.001, "alpha_goals": 1.0, "blend_w": 0.5, "calibration": calibration},
+            metrics={"ll_1x2": 1.0},
+            selected=True,
+        )
+    )
+    session.flush()
+
+
+@pytest.mark.parametrize("calibration, applied", [("platt", True), ("none", False)])
+def test_backtest_applies_tuned_calibration_and_reports_only_requested_season(
+    use_db, synthetic_league, monkeypatch, tmp_path, calibration, applied
+):
+    from botapuestas.backtest import walkforward
+
+    seed_league(use_db, synthetic_league)
+    _insert_tuned(use_db, calibration)
+    calibrated = []
+    original_cal = walkforward.calibrate_group
+    monkeypatch.setattr(
+        walkforward,
+        "calibrate_group",
+        lambda *a, **k: (calibrated.append(1), original_cal(*a, **k))[1],
+    )
+    scored = []
+    original_sim = cli.simulate_value_bets
+
+    def spy(preds, *a, **k):
+        scored.append(set(preds["season"]))
+        return original_sim(preds, *a, **k)
+
+    monkeypatch.setattr(cli, "simulate_value_bets", spy)
+    res = runner.invoke(
+        cli.app,
+        [
+            "backtest",
+            "--competitions",
+            "EPL",
+            "--seasons",
+            SEASONS[-1],
+            "--reports-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert scored == [{SEASONS[-1]}]
+    assert bool(calibrated) is applied
+    run = use_db.scalars(select(ModelRun).where(ModelRun.kind == "backtest")).one()
+    assert run.metrics["calibration_applied"] is applied
+    report = next(tmp_path.glob("backtest-*.md")).read_text(encoding="utf-8")
+    assert f"calibración aplicada: {'sí' if applied else 'no'}" in report
+
+
+def test_backtest_calibration_without_prior_season_fails_in_spanish(
+    use_db, synthetic_league, tmp_path
+):
+    seed_league(use_db, synthetic_league)
+    _insert_tuned(use_db, "platt")
+    res = runner.invoke(
+        cli.app,
+        [
+            "backtest",
+            "--competitions",
+            "EPL",
+            "--seasons",
+            SEASONS[1],  # val-1 has no 2 warmup
+            "--reports-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code != 0
+    assert "calibración" in res.output
