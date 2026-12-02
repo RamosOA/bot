@@ -1,0 +1,830 @@
+{
+ "Arsenal": [
+  "Arsenal FC",
+  "Gunners",
+  "Los Gunners"
+ ],
+ "Aston Villa": [
+  "Villa",
+  "Aston Villa FC"
+ ],
+ "AFC Bournemouth": [
+  "Bournemouth",
+  "Cherries"
+ ],
+ "Brentford": [
+  "Brentford FC",
+  "Bees"
+ ],
+ "Brighton & Hove Albion": [
+  "Brighton",
+  "Brighton and Hove Albion",
+  "Brighton Hove Albion",
+  "Seagulls"
+ ],
+ "Burnley": [
+  "Burnley FC"
+ ],
+ "Chelsea": [
+  "Chelsea FC"
+ ],
+ "Crystal Palace": [
+  "Palace",
+  "Crystal Palace FC"
+ ],
+ "Everton": [
+  "Everton FC",
+  "Toffees"
+ ],
+ "Fulham": [
+  "Fulham FC"
+ ],
+ "Leeds United": [
+  "Leeds",
+  "Leeds Utd"
+ ],
+ "Liverpool": [
+  "Liverpool FC"
+ ],
+ "Manchester City": [
+  "Man City",
+  "Man. City",
+  "Citizens",
+  "Manchester City FC"
+ ],
+ "Manchester United": [
+  "Man United",
+  "Man Utd",
+  "Man. United",
+  "Manchester Utd",
+  "Red Devils",
+  "Diablos Rojos",
+  "Manchester United FC"
+ ],
+ "Newcastle United": [
+  "Newcastle",
+  "Newcastle Utd",
+  "Magpies"
+ ],
+ "Nottingham Forest": [
+  "Nott'm Forest",
+  "Nottm Forest",
+  "Nottingham",
+  "Forest"
+ ],
+ "Sunderland": [
+  "Sunderland AFC",
+  "Black Cats"
+ ],
+ "Tottenham Hotspur": [
+  "Tottenham",
+  "Spurs",
+  "Tottenham Hotspur FC",
+  "Spurs FC"
+ ],
+ "West Ham United": [
+  "West Ham",
+  "Hammers",
+  "West Ham Utd"
+ ],
+ "Wolverhampton Wanderers": [
+  "Wolves",
+  "Wolverhampton",
+  "Wolverhampton Wanderers FC"
+ ],
+ "Deportivo Alavés": [
+  "Alaves",
+  "Alavés",
+  "Deportivo Alaves"
+ ],
+ "Athletic Club": [
+  "Athletic Bilbao",
+  "Ath Bilbao",
+  "Athletic de Bilbao",
+  "Athletic"
+ ],
+ "Atlético de Madrid": [
+  "Atleti",
+  "Ath Madrid",
+  "Atletico Madrid",
+  "Atlético Madrid",
+  "Atl Madrid",
+  "Atl. Madrid",
+  "Colchoneros",
+  "Club Atlético de Madrid"
+ ],
+ "Barcelona": [
+  "FC Barcelona",
+  "Barça",
+  "Barca",
+  "Blaugrana",
+  "Culés"
+ ],
+ "Celta de Vigo": [
+  "Celta",
+  "Celta Vigo",
+  "RC Celta"
+ ],
+ "Elche": [
+  "Elche CF"
+ ],
+ "Espanyol": [
+  "Espanol",
+  "RCD Espanyol",
+  "Español",
+  "Periquitos"
+ ],
+ "Getafe": [
+  "Getafe CF"
+ ],
+ "Girona": [
+  "Girona FC"
+ ],
+ "Levante": [
+  "Levante UD",
+  "Levante Union Deportiva"
+ ],
+ "Mallorca": [
+  "RCD Mallorca",
+  "Real Mallorca"
+ ],
+ "Osasuna": [
+  "CA Osasuna"
+ ],
+ "Rayo Vallecano": [
+  "Vallecano",
+  "Rayo"
+ ],
+ "Real Betis": [
+  "Betis",
+  "Real Betis Balompié",
+  "Verdiblancos"
+ ],
+ "Real Madrid": [
+  "Real Madrid CF",
+  "Merengues",
+  "Los Blancos",
+  "Vikingos"
+ ],
+ "Real Oviedo": [
+  "Oviedo"
+ ],
+ "Real Sociedad": [
+  "Sociedad",
+  "Real Sociedad de Fútbol"
+ ],
+ "Sevilla": [
+  "Sevilla FC",
+  "Sevillistas"
+ ],
+ "Valencia": [
+  "Valencia CF",
+  "Murciélagos"
+ ],
+ "Villarreal": [
+  "Villarreal CF",
+  "Submarino Amarillo"
+ ],
+ "Atalanta": [
+  "Atalanta BC",
+  "La Dea"
+ ],
+ "Bologna": [
+  "Bologna FC",
+  "Bologna FC 1909"
+ ],
+ "Cagliari": [
+  "Cagliari Calcio"
+ ],
+ "Como": [
+  "Como 1907"
+ ],
+ "Cremonese": [
+  "US Cremonese"
+ ],
+ "Fiorentina": [
+  "ACF Fiorentina",
+  "Viola"
+ ],
+ "Genoa": [
+  "Genoa CFC"
+ ],
+ "Hellas Verona": [
+  "Verona",
+  "Hellas Verona FC"
+ ],
+ "Inter de Milán": [
+  "Inter Milan",
+  "Inter Milán",
+  "Internazionale",
+  "Inter de Milan",
+  "Internazionale Milano",
+  "FC Internazionale Milano",
+  "Nerazzurri"
+ ],
+ "Juventus": [
+  "Juve",
+  "Juventus FC",
+  "La Vecchia Signora"
+ ],
+ "Lazio": [
+  "SS Lazio"
+ ],
+ "Lecce": [
+  "US Lecce"
+ ],
+ "Milan": [
+  "AC Milan",
+  "Milán",
+  "AC Milán",
+  "Rossoneri"
+ ],
+ "Napoli": [
+  "SSC Napoli",
+  "Nápoles",
+  "Napoles"
+ ],
+ "Parma": [
+  "Parma Calcio",
+  "Parma Calcio 1913"
+ ],
+ "Pisa": [
+  "Pisa SC"
+ ],
+ "Roma": [
+  "AS Roma",
+  "Giallorossi"
+ ],
+ "Sassuolo": [
+  "US Sassuolo"
+ ],
+ "Torino": [
+  "Torino FC"
+ ],
+ "Udinese": [
+  "Udinese Calcio"
+ ],
+ "FC Augsburg": [
+  "Augsburg"
+ ],
+ "Union Berlin": [
+  "1. FC Union Berlin",
+  "FC Union Berlin"
+ ],
+ "Bayer Leverkusen": [
+  "Leverkusen",
+  "Bayer 04 Leverkusen",
+  "Bayer 04"
+ ],
+ "Bayern München": [
+  "Bayern Munich",
+  "Bayern Múnich",
+  "Bayern Munchen",
+  "FC Bayern München",
+  "FC Bayern Munich",
+  "Bayern",
+  "Bavarians"
+ ],
+ "Borussia Dortmund": [
+  "Dortmund",
+  "BVB",
+  "Borussia Dortmund BVB"
+ ],
+ "Borussia Mönchengladbach": [
+  "M'gladbach",
+  "Mgladbach",
+  "Gladbach",
+  "Borussia M.Gladbach",
+  "Borussia Monchengladbach",
+  "Borussia Mgladbach"
+ ],
+ "Eintracht Frankfurt": [
+  "Ein Frankfurt",
+  "Frankfurt",
+  "Eintracht Fráncfort"
+ ],
+ "SC Freiburg": [
+  "Freiburg",
+  "Friburgo"
+ ],
+ "Hamburger SV": [
+  "Hamburg",
+  "Hamburgo",
+  "HSV",
+  "Hamburger"
+ ],
+ "1. FC Heidenheim": [
+  "Heidenheim",
+  "FC Heidenheim"
+ ],
+ "TSG Hoffenheim": [
+  "Hoffenheim",
+  "TSG 1899 Hoffenheim"
+ ],
+ "1. FC Köln": [
+  "FC Koln",
+  "Koln",
+  "Köln",
+  "Colonia",
+  "FC Cologne",
+  "Cologne",
+  "FC Köln"
+ ],
+ "Mainz 05": [
+  "Mainz",
+  "1. FSV Mainz 05",
+  "FSV Mainz 05"
+ ],
+ "RB Leipzig": [
+  "Leipzig",
+  "RasenBallsport Leipzig",
+  "Rasenballsport Leipzig"
+ ],
+ "FC St. Pauli": [
+  "St Pauli",
+  "St. Pauli",
+  "Sankt Pauli"
+ ],
+ "VfB Stuttgart": [
+  "Stuttgart"
+ ],
+ "Werder Bremen": [
+  "Werder",
+  "SV Werder Bremen",
+  "Bremen"
+ ],
+ "VfL Wolfsburg": [
+  "Wolfsburg",
+  "Wolfsburgo"
+ ],
+ "Angers": [
+  "Angers SCO"
+ ],
+ "Auxerre": [
+  "AJ Auxerre"
+ ],
+ "Brest": [
+  "Stade Brestois",
+  "Stade Brestois 29"
+ ],
+ "Le Havre": [
+  "Le Havre AC",
+  "Havre"
+ ],
+ "Lens": [
+  "RC Lens"
+ ],
+ "Lille": [
+  "LOSC",
+  "LOSC Lille",
+  "Lille OSC"
+ ],
+ "Lorient": [
+  "FC Lorient"
+ ],
+ "Olympique de Lyon": [
+  "Lyon",
+  "OL",
+  "Olympique Lyonnais",
+  "Olympique Lyon"
+ ],
+ "Olympique de Marsella": [
+  "Marseille",
+  "Marsella",
+  "Olympique de Marseille",
+  "Olympique Marseille",
+  "OM"
+ ],
+ "Metz": [
+  "FC Metz"
+ ],
+ "AS Monaco": [
+  "Monaco",
+  "AS Mónaco"
+ ],
+ "Nantes": [
+  "FC Nantes"
+ ],
+ "Nice": [
+  "OGC Nice",
+  "Niza"
+ ],
+ "Paris FC": [
+  "Paris F.C.",
+  "Paris Football Club"
+ ],
+ "Paris Saint-Germain": [
+  "PSG",
+  "Paris SG",
+  "Paris Saint Germain",
+  "Paris S-G",
+  "Paris St Germain",
+  "Paris Saint-Germain FC",
+  "Paris Saint Germain FC",
+  "PSG FC"
+ ],
+ "Rennes": [
+  "Stade Rennais",
+  "Stade Rennes",
+  "Rennes FC"
+ ],
+ "Strasbourg": [
+  "RC Strasbourg",
+  "Racing Strasbourg",
+  "Estrasburgo"
+ ],
+ "Toulouse": [
+  "Toulouse FC"
+ ],
+ "Sporting CP": [
+  "Sporting Lisboa",
+  "Sporting Lisbon",
+  "Sporting de Lisboa"
+ ],
+ "Benfica": [
+  "SL Benfica",
+  "Sport Lisboa e Benfica"
+ ],
+ "PSV Eindhoven": [
+  "PSV"
+ ],
+ "Ajax": [
+  "AFC Ajax",
+  "Ajax Amsterdam"
+ ],
+ "Celtic": [
+  "Celtic Glasgow",
+  "Celtic FC"
+ ],
+ "Club Brugge": [
+  "Brujas",
+  "Club Brugge KV",
+  "Brugge"
+ ],
+ "Union Saint-Gilloise": [
+  "Union SG",
+  "Royale Union Saint-Gilloise",
+  "Union St Gilloise"
+ ],
+ "Galatasaray": [
+  "Galatasaray SK",
+  "Gala"
+ ],
+ "Olympiacos": [
+  "Olympiakos",
+  "Olympiacos Piraeus",
+  "Olympiacos FC"
+ ],
+ "Slavia Praga": [
+  "Slavia Praha",
+  "Slavia Prague",
+  "SK Slavia Praha"
+ ],
+ "Bodø/Glimt": [
+  "Bodo Glimt",
+  "Bodo/Glimt",
+  "FK Bodø/Glimt"
+ ],
+ "Qarabağ": [
+  "Qarabag",
+  "Qarabag FK",
+  "Karabakh"
+ ],
+ "FC Copenhague": [
+  "Copenhagen",
+  "FC Copenhagen",
+  "FC København",
+  "Copenhague"
+ ],
+ "Kairat Almaty": [
+  "Kairat",
+  "Kairat Almaty FC"
+ ],
+ "Pafos": [
+  "Pafos FC"
+ ],
+ "Alianza Valledupar": [
+  "Alianza Valledupar FC",
+  "Alianza FC Valledupar"
+ ],
+ "América de Cali": [
+  "America de Cali",
+  "América Cali",
+  "America Cali",
+  "Diablos Rojos de Cali",
+  "Los Diablos Rojos"
+ ],
+ "Atlético Bucaramanga": [
+  "Bucaramanga",
+  "Atletico Bucaramanga",
+  "Atl. Bucaramanga",
+  "Leopardo",
+  "Atlético Bucaramanga S.A"
+ ],
+ "Atlético Nacional": [
+  "Atletico Nacional",
+  "Atl. Nacional",
+  "Atlético Nacional S.A",
+  "Atletico Nacional SA",
+  "Atl Nacional",
+  "Nacional de Medellín",
+  "Verdolaga",
+  "Los Verdolagas"
+ ],
+ "Boyacá Chicó": [
+  "Boyaca Chico",
+  "Boyacá Chicó FC",
+  "Chicó",
+  "Chico FC",
+  "Boyaca Chico FC"
+ ],
+ "Deportes Tolima": [
+  "Tolima",
+  "Deportes Tolima SA",
+  "Club Deportes Tolima",
+  "Vinotinto y Oro"
+ ],
+ "Deportivo Cali": [
+  "Deportivo Cali FC",
+  "Asociación Deportivo Cali",
+  "Los Azucareros",
+  "Azucareros"
+ ],
+ "Deportivo Pasto": [
+  "Pasto",
+  "Deportivo Pasto SA",
+  "Pasto FC"
+ ],
+ "Deportivo Pereira": [
+  "Pereira",
+  "Deportivo Pereira FC",
+  "Matecaña"
+ ],
+ "Envigado": [
+  "Envigado FC",
+  "Naranja Mecánica"
+ ],
+ "Fortaleza CEIF": [
+  "Fortaleza",
+  "Fortaleza FC",
+  "Fortaleza CEIF FC"
+ ],
+ "Independiente Medellín": [
+  "Independiente Medellin",
+  "DIM",
+  "El Poderoso",
+  "Ind. Medellín",
+  "Ind Medellin"
+ ],
+ "Independiente Santa Fe": [
+  "Santa Fe",
+  "Santa Fé",
+  "Ind. Santa Fe",
+  "Ind Santa Fe",
+  "Santa Fe Bogotá",
+  "Cardenales",
+  "Independiente Santa Fe SA"
+ ],
+ "Jaguares de Córdoba": [
+  "Jaguares",
+  "Jaguares Cordoba",
+  "Jaguares FC",
+  "Jaguares de Cordoba"
+ ],
+ "Junior de Barranquilla": [
+  "Junior",
+  "Junior FC",
+  "Atlético Junior",
+  "Atletico Junior",
+  "Junior Barranquilla",
+  "Tiburones",
+  "Los Tiburones"
+ ],
+ "La Equidad": [
+  "Equidad",
+  "Equidad Seguros",
+  "La Equidad Seguros"
+ ],
+ "Llaneros": [
+  "Llaneros FC"
+ ],
+ "Millonarios": [
+  "Millos",
+  "Millonarios FC",
+  "Millonarios F.C.",
+  "Embajadores",
+  "Los Embajadores",
+  "Millonarios SA"
+ ],
+ "Once Caldas": [
+  "Once Caldas Manizales",
+  "Once Caldas SA",
+  "Blanco Blanco",
+  "Once Caldas FC"
+ ],
+ "Águilas Doradas": [
+  "Aguilas Doradas",
+  "Águilas Doradas Rionegro",
+  "Aguilas Rionegro",
+  "Águilas Rionegro",
+  "Rionegro Águilas"
+ ],
+ "Cúcuta Deportivo": [
+  "Cucuta",
+  "Cúcuta",
+  "Cucuta Deportivo",
+  "Cúcuta Deportivo FC",
+  "Motilones"
+ ],
+ "Internacional de Bogotá": [
+  "Inter de Bogotá",
+  "Inter Bogota",
+  "Internacional Bogota",
+  "Inter de Bogota",
+  "Internacional de Bogota"
+ ],
+ "Boca Juniors": [
+  "Boca",
+  "CA Boca Juniors"
+ ],
+ "River Plate": [
+  "River",
+  "CA River Plate"
+ ],
+ "Racing Club": [
+  "Racing de Avellaneda",
+  "Racing Club de Avellaneda"
+ ],
+ "Estudiantes de La Plata": [
+  "Estudiantes",
+  "Estudiantes LP",
+  "Estudiantes La Plata"
+ ],
+ "Vélez Sarsfield": [
+  "Velez Sarsfield",
+  "Vélez",
+  "Velez",
+  "CA Vélez Sarsfield"
+ ],
+ "Independiente de Avellaneda": [
+  "Independiente Avellaneda",
+  "CA Independiente",
+  "Rojo de Avellaneda"
+ ],
+ "Flamengo": [
+  "CR Flamengo",
+  "Fla",
+  "Mengão",
+  "Mengao"
+ ],
+ "Palmeiras": [
+  "SE Palmeiras",
+  "Verdão",
+  "Verdao"
+ ],
+ "Botafogo": [
+  "Botafogo FR",
+  "Botafogo RJ"
+ ],
+ "Fluminense": [
+  "Fluminense FC",
+  "Flu"
+ ],
+ "Cruzeiro": [
+  "Cruzeiro EC",
+  "Cruzeiro MG"
+ ],
+ "Corinthians": [
+  "SC Corinthians",
+  "Corinthians Paulista",
+  "Timão"
+ ],
+ "Internacional de Porto Alegre": [
+  "SC Internacional",
+  "Internacional Porto Alegre",
+  "Inter de Porto Alegre",
+  "Internacional RS"
+ ],
+ "Grêmio": [
+  "Gremio",
+  "Grêmio FBPA",
+  "Gremio Porto Alegre"
+ ],
+ "São Paulo": [
+  "Sao Paulo",
+  "São Paulo FC",
+  "Sao Paulo FC",
+  "Tricolor Paulista"
+ ],
+ "Atlético Mineiro": [
+  "Atletico Mineiro",
+  "Atlético-MG",
+  "Atletico MG",
+  "Galo",
+  "Clube Atlético Mineiro"
+ ],
+ "Bahia": [
+  "EC Bahia",
+  "Esporte Clube Bahia"
+ ],
+ "Peñarol": [
+  "Penarol",
+  "CA Peñarol",
+  "Carboneros"
+ ],
+ "Nacional de Montevideo": [
+  "Club Nacional de Football",
+  "Nacional Montevideo",
+  "Nacional Uruguay",
+  "Bolsos"
+ ],
+ "Universitario": [
+  "Universitario de Deportes",
+  "Universitario Lima",
+  "La U Lima"
+ ],
+ "Alianza Lima": [
+  "Club Alianza Lima",
+  "Alianza de Lima"
+ ],
+ "Sporting Cristal": [
+  "Cristal",
+  "Club Sporting Cristal"
+ ],
+ "Colo-Colo": [
+  "Colo Colo",
+  "CSD Colo-Colo"
+ ],
+ "Universidad de Chile": [
+  "U de Chile",
+  "Universidad Chile",
+  "La U Chile"
+ ],
+ "Universidad Católica": [
+  "Universidad Catolica",
+  "U Católica",
+  "U Catolica",
+  "Católica",
+  "Cruzados"
+ ],
+ "Liga de Quito": [
+  "LDU Quito",
+  "LDU",
+  "Liga Deportiva Universitaria",
+  "Liga Deportiva Universitaria de Quito"
+ ],
+ "Barcelona de Guayaquil": [
+  "Barcelona Guayaquil",
+  "Barcelona Sporting Club"
+ ],
+ "Independiente del Valle": [
+  "Independiente Valle",
+  "IDV",
+  "Independiente del Valle SD"
+ ],
+ "Olimpia": [
+  "Club Olimpia",
+  "Olimpia Asunción",
+  "Olimpia Asuncion",
+  "Decano"
+ ],
+ "Cerro Porteño": [
+  "Cerro Porteno",
+  "Club Cerro Porteño",
+  "Azulgrana"
+ ],
+ "Libertad": [
+  "Club Libertad",
+  "Libertad Asunción",
+  "Libertad Asuncion"
+ ],
+ "Bolívar": [
+  "Bolivar",
+  "Club Bolívar",
+  "Club Bolivar",
+  "La Paz Bolívar"
+ ],
+ "The Strongest": [
+  "Strongest",
+  "Club The Strongest"
+ ],
+ "Deportivo Táchira": [
+  "Deportivo Tachira",
+  "Táchira",
+  "Tachira"
+ ],
+ "Carabobo": [
+  "Carabobo FC"
+ ],
+ "Rosario Central": [
+  "Rosario Cen",
+  "Canallas",
+  "CA Rosario Central"
+ ],
+ "Lanús": [
+  "Lanus",
+  "CA Lanús",
+  "CA Lanus",
+  "Granate"
+ ]
+}
