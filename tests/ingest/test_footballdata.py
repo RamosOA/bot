@@ -185,3 +185,10 @@ def test_non_numeric_or_invalid_odds_cells_are_skipped(db_session):
     assert stats.odds_skipped_invalid == 3
     stored = db_session.scalars(select(OddsSnapshot.odds)).all()
     assert sorted(stored) == [2.1, 3.2, 3.4]
+
+
+def test_teams_stored_without_seed_canonical_are_reported(db_session):
+    df = _rows([("2025-08-16", "Inter", "Lazio", 1, 0), ("2025-08-23", "Lazio", "Inter", 0, 0)])
+    stats = upsert_fd_season(db_session, df, "SERIEA", "2025-2026")
+    assert stats.teams_created_raw == ["Inter"]
+    assert db_session.scalar(select(func.count()).where(Team.name == "Inter")) == 1

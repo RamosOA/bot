@@ -349,3 +349,22 @@ def test_backtest_calibration_without_prior_season_fails_in_spanish(
     )
     assert res.exit_code != 0
     assert "calibración" in res.output
+
+
+def test_ingest_history_reports_raw_teams_and_fails_after_finishing(use_db, monkeypatch):
+    calls = []
+
+    def fake_ingest_season(session, comp, season, **kwargs):
+        calls.append((comp, season))
+        raw = ["Inter"] if comp == "SERIEA" else []
+        return pipeline.SeasonResult(comp, season, IngestStats(380, 3000, 5, teams_created_raw=raw))
+
+    monkeypatch.setattr(pipeline, "ingest_season", fake_ingest_season)
+    result = runner.invoke(
+        cli.app, ["ingest-history", "--competitions", "SERIEA,LIGUE1", "--seasons", "2023-2024"]
+    )
+    assert calls == [("SERIEA", "2023-2024"), ("LIGUE1", "2023-2024")]
+    assert result.exit_code != 0
+    assert "LIGUE1 2023-2024" in result.output
+    assert "Inter" in result.output
+    assert "team_aliases.json" in result.output

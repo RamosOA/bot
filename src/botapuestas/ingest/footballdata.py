@@ -67,6 +67,8 @@ class IngestStats:
     columns_missing: list[str] = field(default_factory=list)
     rows_skipped_same_team: int = 0
     odds_skipped_invalid: int = 0
+    # Raw names stored as Team without a seed canonical (extend team_aliases.json, R10).
+    teams_created_raw: list[str] = field(default_factory=list)
 
 
 def fetch_fd_season(comp_code: str, season: str) -> pd.DataFrame:
@@ -97,6 +99,7 @@ class _TeamResolver:
         self.comp_code = comp_code
         self.matcher = TeamMatcher.from_seed()
         self._by_raw: dict[str, int] = {}
+        self.created_raw: list[str] = []
 
     def _get_or_create_team(self, name: str) -> int:
         team_id = self.session.scalar(select(Team.id).where(Team.name == name))
@@ -131,6 +134,7 @@ class _TeamResolver:
                 result.ambiguous,
             )
             name = raw
+            self.created_raw.append(raw)
         else:
             name = result.canonical
         team_id = self._get_or_create_team(name)
@@ -241,4 +245,5 @@ def upsert_fd_season(
         columns_missing,
         rows_skipped_same_team=same_team,
         odds_skipped_invalid=invalid,
+        teams_created_raw=resolver.created_raw,
     )

@@ -116,6 +116,16 @@ def ingest_history(
         )
         for msg in res.xg.unmatched:
             typer.echo(f"  no emparejado: {msg}")
+        for name in res.fd.teams_created_raw:
+            typer.echo(f"  equipo creado sin nombre canónico: {name!r}")
+    raw_teams = sorted({n for res in results.values() for n in res.fd.teams_created_raw})
+    if raw_teams:
+        raise _fail(
+            f"{len(raw_teams)} equipo(s) guardado(s) con su nombre crudo de football-data "
+            f"({', '.join(raw_teams)}): añade sus alias a "
+            "src/botapuestas/data/team_aliases.json (R10) y fusiona en la BD los equipos "
+            "y alias ya creados con ese nombre"
+        )
 
 
 def _all_seasons(session: Session, comp: str) -> list[str]:
