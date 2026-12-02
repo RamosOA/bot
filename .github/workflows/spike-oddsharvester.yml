@@ -1,0 +1,40 @@
+name: spike-oddsharvester
+
+# Spike 1B: salida real de OddsHarvester (OddsPortal) con cuotas por casa, incluida Pinnacle.
+on:
+  push:
+    branches: [fase0]
+    paths:
+      - ".github/workflows/spike-oddsharvester.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: astral-sh/setup-uv@v6
+      - name: Instalar OddsHarvester y Chromium
+        run: |
+          uv tool install oddsharvester
+          uvx --from oddsharvester playwright install --with-deps chromium || uv tool run --from oddsharvester playwright install --with-deps chromium
+      - name: Próximos partidos (72 h) con cuotas por casa
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          oddsharvester upcoming -s football -l england-premier-league,colombia-primera-a \
+            -m 1x2,over_under_2_5,btts,dnb,double_chance --kickoff-within-hours 72 \
+            --headless -f json -o out/upcoming 2>&1 | tail -40
+      - name: Histórico Liga BetPlay (1 página)
+        continue-on-error: true
+        run: |
+          oddsharvester historic -s football -l colombia-primera-a --season current \
+            -m 1x2 --max-pages 1 --headless -f json -o out/historic_col 2>&1 | tail -20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oddsharvester-sample
+          path: out/
