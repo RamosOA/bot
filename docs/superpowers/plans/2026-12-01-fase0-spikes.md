@@ -40,7 +40,11 @@
 - [ ] **Step 3:** `README.md` de una sección: qué es el bot, enlace al spec, aviso "las apuestas reales son siempre manuales".
 - [ ] **Step 4:** Commit `chore: init repo con spec, investigación y planes`.
 
-### Task 1: Cuenta y VM de Oracle (acción guiada con el usuario)
+### Task 1: ~~Cuenta y VM de Oracle~~ — SUSTITUIDA (2026-12-01)
+
+El usuario no tiene tarjeta de crédito; se activa el plan B (spec §4). Esta tarea pasa a ser: crear (sin tarjeta) las cuentas de GitHub (repo público), Neon y Cloudflare; ejecutar `spikes/betplay/probe.py` desde un workflow de GitHub Actions (IP de EE. UU.) para el veredicto de bloqueo geográfico; y comprobar desde Actions la descarga de football-data.co.uk (bloqueada por el DNS del ISP del usuario). Documentar en `docs/investigacion/06-hosting-plan-b.md`. Los pasos originales de Oracle se conservan abajo solo como referencia.
+
+#### (Referencia, descartado) Cuenta y VM de Oracle
 
 **Files:**
 

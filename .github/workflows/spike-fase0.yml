@@ -1,0 +1,39 @@
+name: spike-fase0
+
+# Spike de Fase 0 (plan B): comprueba desde un runner de EE. UU.
+# 1) si la API pública de BetPlay (Kambi) responde fuera de Colombia,
+# 2) si football-data.co.uk descarga y con qué nombres de columna (R9),
+# 3) si Understat responde.
+on:
+  push:
+    branches: [fase0]
+    paths:
+      - ".github/workflows/spike-fase0.yml"
+      - "spikes/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: IP del runner
+        run: curl -s https://ipinfo.io/json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('country'), d.get('region'), d.get('org'))"
+      - name: BetPlay (Kambi) desde EE. UU.
+        run: |
+          uv run --no-project --with httpx spikes/betplay/probe.py --path football/england/premier_league || true
+          uv run --no-project --with httpx spikes/betplay/probe.py --path football/colombia/all || true
+      - name: football-data y Understat
+        continue-on-error: true
+        run: uv run --no-project --with "penaltyblog>=1.13,<2" spikes/coverage/check_fd_understat.py
+      - name: Nombres de equipos 2019-2026 (R10)
+        run: uv run --no-project --with "penaltyblog>=1.13,<2" spikes/coverage/dump_team_names.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-names
+          path: team_names.json
