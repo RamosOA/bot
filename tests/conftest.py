@@ -12,13 +12,19 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from botapuestas.config import get_settings
+from botapuestas.db.session import ensure_disposable_test_database
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="session")
 def db_engine():
-    url = get_settings().test_database_url
+    settings = get_settings()
+    url = settings.test_database_url
+    try:
+        ensure_disposable_test_database(url, settings.database_url)
+    except ValueError as exc:
+        pytest.exit(str(exc), returncode=2)
     engine = create_engine(url)
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE"))
