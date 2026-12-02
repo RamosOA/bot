@@ -9,8 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://bot:bot@localhost:5433/botapuestas"
-    test_database_url: str = "postgresql+psycopg://bot:bot@localhost:5433/botapuestas_test"
+    database_url: str = "postgresql+psycopg://bot:bot@localhost:5434/botapuestas"
+    test_database_url: str = "postgresql+psycopg://bot:bot@localhost:5434/botapuestas_test"
     cache_dir: Path = Path("data/cache")
     bankroll_virtual_cop: int = 1_000_000
 

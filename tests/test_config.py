@@ -15,8 +15,8 @@ def test_settings_defaults():
     s = Settings(_env_file=None)
     assert s.bankroll_virtual_cop == 1_000_000
     assert s.cache_dir == Path("data/cache")
-    assert s.database_url == "postgresql+psycopg://bot:bot@localhost:5433/botapuestas"
-    assert s.test_database_url.endswith(":5433/botapuestas_test")
+    assert s.database_url == "postgresql+psycopg://bot:bot@localhost:5434/botapuestas"
+    assert s.test_database_url.endswith(":5434/botapuestas_test")
 
 
 def test_settings_reads_env(monkeypatch):
