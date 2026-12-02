@@ -98,7 +98,12 @@ def simulate_value_bets(
     """
     df = preds.copy()
     df["market_family"] = df["market_key"].map(_family)
-    eligible = df[df["skip_reason"].isna() & df["odds_taken"].notna() & df["p_final"].notna()]
+    eligible = df[
+        df["skip_reason"].isna()
+        & (df["odds_taken"] > 1.0)
+        & np.isfinite(df["odds_taken"].astype(float))
+        & df["p_final"].between(0.0, 1.0)
+    ]
 
     candidates = []
     for row in eligible.itertuples(index=False):
@@ -120,7 +125,9 @@ def simulate_value_bets(
         profit = stake * (row.odds_taken - 1.0) if won else -stake
         bank += profit
         close = (
-            clv(row.odds_taken, row.p_close_fair) if pd.notna(row.p_close_fair) else float("nan")
+            clv(row.odds_taken, row.p_close_fair)
+            if pd.notna(row.p_close_fair) and 0.0 < row.p_close_fair <= 1.0
+            else float("nan")
         )
         records.append(
             {

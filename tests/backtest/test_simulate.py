@@ -96,3 +96,17 @@ def test_log_loss_nan_without_complete_matches():
     s = simulate_value_bets(_preds()).summary.iloc[0]
     assert math.isnan(s["ll_model"]) and math.isnan(s["ll_market"])
     assert s["status"] == "en_prueba"
+
+
+def test_dirty_odds_and_probs_do_not_crash():
+    rows = [
+        _row(1, 1, "1x2:home", 0.60, 1.0, True),
+        _row(2, 2, "1x2:home", 0.60, 0.0, True),
+        _row(3, 3, "1x2:home", 1.20, 2.0, True),
+        _row(4, 4, "1x2:home", 0.55, 2.0, True, close=0.0),
+        _row(5, 5, "1x2:home", 0.55, 2.0, True, close=0.5),
+    ]
+    res = simulate_value_bets(pd.DataFrame(rows))
+    assert list(res.bets["match_id"]) == [4, 5]
+    assert math.isnan(res.bets["clv"].iloc[0])
+    assert res.summary.iloc[0]["clv_mean"] == pytest.approx(0.0)
