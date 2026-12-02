@@ -121,7 +121,7 @@ requires-dist = [
     { name = "httpx" },
     { name = "numpy" },
     { name = "pandas" },
-    { name = "penaltyblog" },
+    { name = "penaltyblog", specifier = ">=1.13,<2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3" },
     { name = "pyarrow" },
     { name = "pydantic", specifier = ">=2" },
