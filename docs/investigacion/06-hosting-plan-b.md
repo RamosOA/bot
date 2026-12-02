@@ -29,3 +29,13 @@
    - si Understat se recupera con otra forma de acceso legítima, sin evasión de protecciones;
    - o buscar una fuente alternativa (FotMob, FBref, u otras).
 3. Hay que completar R10, es decir, ampliar los alias con todos los equipos de 2019-20 a 2025-26, antes del `ingest-history` real. Si no, el comando termina con error a propósito.
+
+## Spike OddsHarvester desde Actions (2026-12-02, run 46949591578)
+
+- `oddsharvester upcoming` para EPL y Liga BetPlay: **0 de 16 partidos**. OddsPortal devuelve **HTTP 429** y `ERR_HTTP_RESPONSE_CODE_FAILURE` a los runners de GitHub (Azure).
+- **Veredicto:** OddsHarvester no es viable desde la nube. No se intentará esquivar el bloqueo (spec, anti-objetivos).
+- **Alternativa adoptada para el precio justo:** The Odds API (plan gratis, sin tarjeta, 500 créditos al mes).
+  - Una llamada por competición y mercado devuelve todas las casas de una región.
+  - Se usa el consenso sin margen de las casas, o Pinnacle si la región la incluye.
+  - El presupuesto se reparte en barridos diarios.
+  - ESPN (campo `odds`) aporta una casa más al consenso sin coste.
