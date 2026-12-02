@@ -40,3 +40,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Ejecutado en GitHub Actions (workflow spike-fase0).
