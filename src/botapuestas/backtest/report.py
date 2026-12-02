@@ -22,12 +22,13 @@ _HEADERS = [
     "CLV IC90",
     "LL modelo",
     "LL mercado",
+    "Sin mercado",
     "Estado",
 ]
 
 
 def _pct(v: float) -> str:
-    return "n/d" if v is None or math.isnan(v) else f"{v * 100:.1f} %"
+    return "n/d" if v is None or not math.isfinite(v) else f"{v * 100:.1f} %"
 
 
 def _cop(v: float) -> str:
@@ -89,6 +90,7 @@ def render_report(
             f"[{_pct(r.clv_lo)}, {_pct(r.clv_hi)}]",
             _num(r.ll_model),
             _num(r.ll_market),
+            str(int(getattr(r, "n_skipped_no_market", 0))),
             str(r.status),
         ]
         lines.append("| " + " | ".join(cells) + " |")

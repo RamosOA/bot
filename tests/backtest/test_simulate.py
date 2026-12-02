@@ -110,3 +110,31 @@ def test_dirty_odds_and_probs_do_not_crash():
     assert list(res.bets["match_id"]) == [4, 5]
     assert math.isnan(res.bets["clv"].iloc[0])
     assert res.summary.iloc[0]["clv_mean"] == pytest.approx(0.0)
+
+
+def _market_missing_preds():
+    rows = [
+        _row(1, 1, "1x2:home", 0.60, 2.0, True),  # no opening market, high apparent EV
+        _row(1, 1, "1x2:draw", 0.20, 3.0, False),
+        _row(2, 2, "1x2:home", 0.55, 2.0, True),  # with market
+    ]
+    df = pd.DataFrame(rows)
+    df.loc[df["match_id"] == 1, "p_market_open"] = np.nan
+    return df
+
+
+def test_require_market_skips_rows_without_opening_market():
+    res = simulate_value_bets(_market_missing_preds(), require_market=True)
+    assert list(res.bets["match_id"]) == [2]
+    assert res.summary.iloc[0]["n_skipped_no_market"] == 1  # once per match+family
+
+
+def test_require_market_false_keeps_previous_behaviour():
+    res = simulate_value_bets(_market_missing_preds(), require_market=False)
+    assert list(res.bets["match_id"]) == [1, 2]
+    assert res.summary.iloc[0]["n_skipped_no_market"] == 0
+
+
+def test_require_market_is_default():
+    res = simulate_value_bets(_market_missing_preds())
+    assert list(res.bets["match_id"]) == [2]

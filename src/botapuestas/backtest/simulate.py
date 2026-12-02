@@ -41,6 +41,7 @@ _SUMMARY_COLUMNS = [
     "clv_hi",
     "ll_model",
     "ll_market",
+    "n_skipped_no_market",
     "status",
 ]
 
@@ -87,6 +88,7 @@ def simulate_value_bets(
     bankroll: float = 1_000_000,
     kelly_fraction: float = 0.25,
     cap_pct: float = 0.02,
+    require_market: bool = True,
 ) -> BetsResult:
     """Simulate value betting on walk-forward predictions.
 
@@ -95,6 +97,10 @@ def simulate_value_bets(
     chronological order (kickoff, match_id, market_key) and each is settled immediately,
     so the Kelly stake uses the bankroll left by all earlier bets. The bankroll is global
     across segments.
+
+    With ``require_market`` rows without an opening market (``p_market_open`` NaN) are not
+    eligible: their p_final is the model alone, which is only trustworthy when blend_w == 1.
+    Such rows are counted per segment (once per match and family) in ``n_skipped_no_market``.
     """
     df = preds.copy()
     df["market_family"] = df["market_key"].map(_family)
@@ -104,6 +110,15 @@ def simulate_value_bets(
         & np.isfinite(df["odds_taken"].astype(float))
         & df["p_final"].between(0.0, 1.0)
     ]
+    no_market = eligible["p_market_open"].isna()
+    skipped = eligible[no_market] if require_market else eligible.iloc[0:0]
+    skipped_counts = (
+        skipped.drop_duplicates(["match_id", "market_family"])
+        .groupby(["competition_code", "market_family"])
+        .size()
+    )
+    if require_market:
+        eligible = eligible[~no_market]
 
     candidates = []
     for row in eligible.itertuples(index=False):
@@ -182,6 +197,7 @@ def simulate_value_bets(
                 "clv_hi": c_hi,
                 "ll_model": ll_model,
                 "ll_market": ll_market,
+                "n_skipped_no_market": int(skipped_counts.get((comp, fam), 0)),
                 "status": status,
             }
         )

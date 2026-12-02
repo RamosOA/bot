@@ -238,7 +238,7 @@ def backtest(
             except ValueError as exc:
                 hint = " (la calibración necesita la temporada previa y su calentamiento)"
                 raise _fail(f"{comp}: {exc}{hint if calibration_applied else ''}") from exc
-            summary = simulate_value_bets(preds).summary
+            summary = simulate_value_bets(preds, require_market=params.blend_w < 1.0).summary
             oos_seasons = int(preds["season"].nunique())
             summary["status"] = [cap_backtest_status(s, oos_seasons) for s in summary["status"]]
             session.add(

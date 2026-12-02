@@ -1,6 +1,7 @@
 # Primera ejecución con datos reales (R16): ingesta 2019-2026, tune y backtest por competición.
 # Understat está roto vía penaltyblog (spike 2026-12-02): la ingesta sigue sin xG y el modelo
 # cae a solo goles; football-data sí descarga desde Actions.
+# rerun: excluye partidos sin mercado de referencia (blend_w<1)
 name: backtest-real
 
 on:

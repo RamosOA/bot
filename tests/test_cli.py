@@ -480,3 +480,42 @@ def test_tune_and_backtest_work_goals_only_when_no_xg(
         ],
     )
     assert res.exit_code == 0, res.output
+
+
+@pytest.mark.parametrize("blend_w, expected", [(0.0, True), (0.5, True), (1.0, False)])
+def test_backtest_passes_require_market_by_blend_w(
+    use_db, synthetic_league, monkeypatch, tmp_path, blend_w, expected
+):
+    seed_league(use_db, synthetic_league)
+    use_db.add(
+        ModelRun(
+            kind="tune",
+            competition_code="EPL",
+            params={"xi": 0.001, "alpha_goals": 1.0, "blend_w": blend_w, "calibration": "none"},
+            metrics={"ll_1x2": 1.0, "val_season": SEASONS[0]},
+            selected=True,
+        )
+    )
+    use_db.flush()
+    seen = []
+    original_sim = cli.simulate_value_bets
+
+    def spy(preds, *a, **k):
+        seen.append(k.get("require_market"))
+        return original_sim(preds, *a, **k)
+
+    monkeypatch.setattr(cli, "simulate_value_bets", spy)
+    res = runner.invoke(
+        cli.app,
+        [
+            "backtest",
+            "--competitions",
+            "EPL",
+            "--seasons",
+            SEASONS[-1],
+            "--reports-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert seen == [expected]
