@@ -1,0 +1,86 @@
+# Primera ejecución con datos reales (R16): ingesta 2019-2026, tune y backtest por competición.
+# Understat está roto vía penaltyblog (spike 2026-12-02): la ingesta sigue sin xG y el modelo
+# cae a solo goles; football-data sí descarga desde Actions.
+name: backtest-real
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fase1a]
+    paths:
+      - .github/workflows/backtest-real.yml
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    name: backtest ${{ matrix.competition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        competition: [EPL, LALIGA, SERIEA, BUNDESLIGA, LIGUE1]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bot
+          POSTGRES_PASSWORD: bot
+          POSTGRES_DB: botapuestas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bot -d botapuestas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CODE: ${{ matrix.competition }}
+      DATABASE_URL: postgresql+psycopg://bot:bot@localhost:5432/botapuestas
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        # Explicit bash => -eo pipefail, so `| tee` does not hide a failing command.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Prepare report/log folders
+        run: mkdir -p reports/logs
+
+      - name: Install dependencies
+        run: uv sync --frozen 2>&1 | tee reports/logs/01-uv-sync.log
+
+      - name: Migrate database
+        run: uv run alembic upgrade head 2>&1 | tee reports/logs/02-alembic.log
+
+      - name: Ingest history 2019-2020..2025-2026
+        run: >-
+          uv run botapuestas ingest-history --competitions "$CODE"
+          --seasons 2019-2020:2025-2026 2>&1 | tee reports/logs/03-ingest-history.log
+
+      - name: Tune (validation 2023-2024)
+        run: >-
+          uv run botapuestas tune --competition "$CODE" --val-season 2023-2024
+          2>&1 | tee reports/logs/04-tune.log
+
+      - name: Backtest 2024-2025..2025-2026
+        run: >-
+          uv run botapuestas backtest --competitions "$CODE"
+          --seasons 2024-2025:2025-2026 --reports-dir reports
+          2>&1 | tee reports/logs/05-backtest.log
+
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.competition }}
+          path: reports/
+          if-no-files-found: warn
