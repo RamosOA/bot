@@ -22,7 +22,7 @@ runner = CliRunner()
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 N_TEAMS = 6
 ROUNDS = 2 * (N_TEAMS - 1)
-SEASONS = ["2021-2022", "2022-2023", "2023-2024"]
+SEASONS = ["2020-2021", "2021-2022", "2022-2023", "2023-2024"]
 SMALL_GRID = TuneGrid(
     xi=(0.001,), alpha_goals=(1.0, 0.6), blend_w=(0.5, 1.0), calibration=("none", "platt")
 )
@@ -47,9 +47,9 @@ def use_db(db_session, monkeypatch):
     return db_session
 
 
-def seed_league(session, synthetic_league, comp="EPL"):
-    """3 synthetic seasons with Pinnacle/market odds derived from the true lambdas."""
-    df = synthetic_league(seed=7, n_teams=N_TEAMS, seasons=3)
+def seed_league(session, synthetic_league, comp="EPL", n_teams=N_TEAMS):
+    """4 synthetic seasons with Pinnacle/market odds derived from the true lambdas."""
+    df = synthetic_league(seed=7, n_teams=n_teams, seasons=4)
     teams = {}
     for name in sorted(set(df["home"]) | set(df["away"])):
         team = Team(name=f"{comp}-{name}")
@@ -61,7 +61,7 @@ def seed_league(session, synthetic_league, comp="EPL"):
         kickoff = row.kickoff_utc.to_pydatetime()
         match = Match(
             competition_code=comp,
-            season=SEASONS[(row.round - 1) // ROUNDS],
+            season=SEASONS[(row.round - 1) // (2 * (n_teams - 1))],
             kickoff_utc=kickoff,
             match_date=kickoff.date(),
             home_team_id=teams[row.home].id,
@@ -223,3 +223,51 @@ def test_tune_then_backtest_end_to_end(use_db, synthetic_league, monkeypatch, tm
     files = list(reports.glob("backtest-*.md"))
     assert len(files) == 1
     assert "Informe de backtest" in files[0].read_text(encoding="utf-8")
+
+
+def _overconfident(raw, power=2.5):
+    """Sharpen every family's raw probabilities (p**power, renormalised) in all seasons."""
+    from botapuestas.backtest.walkforward import RawPredictions
+
+    def sharpen(p):
+        out = p.copy()
+        for sl in (slice(0, 3), slice(3, 5)):
+            q = p[:, sl] ** power
+            out[:, sl] = q / q.sum(axis=1, keepdims=True)
+        return out
+
+    return RawPredictions([(s, rows, sharpen(p), won) for s, rows, p, won in raw.seasons])
+
+
+def test_tune_calibration_can_beat_none_and_scores_only_val(
+    db_session, synthetic_league, monkeypatch
+):
+    seed_league(db_session, synthetic_league, n_teams=10)  # 90 matches/season (>= 50 to calibrate)
+    matches = load_matches(db_session, "EPL", SEASONS)
+    original = tune_module.predict_raw
+    monkeypatch.setattr(
+        tune_module, "predict_raw", lambda *a, **k: _overconfident(original(*a, **k))
+    )
+    scored = []
+    original_sim = tune_module.simulate_value_bets
+
+    def spy(preds, *a, **k):
+        scored.append(set(preds["season"]))
+        return original_sim(preds, *a, **k)
+
+    monkeypatch.setattr(tune_module, "simulate_value_bets", spy)
+    grid = TuneGrid(
+        xi=(0.001,), alpha_goals=(1.0,), blend_w=(1.0,), calibration=("none", "platt", "isotonic")
+    )
+    result = tune_module.tune(matches, SEASONS[-1], grid)
+    ll = {p.calibration: v for p, v in result.results}
+    assert min(ll["platt"], ll["isotonic"]) < ll["none"]
+    assert result.best_params.calibration != "none"
+    assert scored and all(s == {SEASONS[-1]} for s in scored)
+
+
+def test_tune_without_enough_warmup_fails_in_spanish(db_session, synthetic_league):
+    seed_league(db_session, synthetic_league)
+    matches = load_matches(db_session, "EPL", SEASONS[1:])  # only 1 season before val-1
+    with pytest.raises(ValueError, match="no se puede ajustar"):
+        tune_module.tune(matches, SEASONS[-1], SMALL_GRID)

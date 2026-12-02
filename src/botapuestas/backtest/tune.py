@@ -45,24 +45,44 @@ def _family_value(summary: pd.DataFrame, family: str, column: str) -> float:
     return float(row[column].iloc[0]) if len(row) else float("nan")
 
 
+def previous_season(season: str) -> str:
+    """``"2024-2025"`` -> ``"2023-2024"``."""
+    start, sep, end = season.partition("-")
+    if not (sep and start.isdigit() and end.isdigit()):
+        raise ValueError(f"temporada inválida: {season!r}")
+    return f"{int(start) - 1}-{int(end) - 1}"
+
+
 def tune(
     matches: pd.DataFrame,
     val_season: str,
     grid: TuneGrid = DEFAULT_GRID,
     refit_every_days: int = 7,
 ) -> TuneResult:
-    """Pick the params with the lowest 1x2 log-loss of ``p_final`` on ``val_season``."""
+    """Pick the params with the lowest 1x2 log-loss of ``p_final`` on ``val_season``.
+
+    The walk-forward runs over ``[val-1, val]`` so calibrators are fitted on val-1 and applied to
+    val; only val rows are scored. Needs 2 complete seasons before val-1 (warmup).
+    """
+    prev_season = previous_season(val_season)
     best: tuple[float, ModelParams, dict[str, float | None]] | None = None
     results: list[tuple[ModelParams, float]] = []
     fits = 0
     for xi, alpha in itertools.product(grid.xi, grid.alpha_goals):
-        raw = predict_raw(
-            matches, [val_season], ModelParams(xi, alpha, 1.0, "none"), refit_every_days
-        )
+        try:
+            raw = predict_raw(
+                matches,
+                [prev_season, val_season],
+                ModelParams(xi, alpha, 1.0, "none"),
+                refit_every_days,
+            )
+        except ValueError as exc:
+            raise ValueError(f"no se puede ajustar {val_season}: {exc}") from exc
         fits += 1
         for blend_w, calibration in itertools.product(grid.blend_w, grid.calibration):
             params = ModelParams(xi, alpha, blend_w, calibration)  # type: ignore[arg-type]
-            summary = simulate_value_bets(finalize_predictions(raw, params)).summary
+            preds = finalize_predictions(raw, params)
+            summary = simulate_value_bets(preds[preds["season"] == val_season]).summary
             ll = _family_value(summary, "1x2", "ll_model")
             results.append((params, ll))
             if math.isnan(ll):
