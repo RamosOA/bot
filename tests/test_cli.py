@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from typer.testing import CliRunner
 
 from botapuestas import cli
@@ -446,3 +446,37 @@ def test_ingest_history_lists_seasons_without_xg_and_exits_zero(use_db, monkeypa
         result.output
     )
     assert "EPL 2024-2025" in result.output
+
+
+def test_tune_and_backtest_work_goals_only_when_no_xg(
+    use_db, synthetic_league, monkeypatch, tmp_path
+):
+    # Understat broken (real run): every match has NULL xG; alpha_goals < 1 must fall back.
+    seed_league(use_db, synthetic_league, n_seasons=5)
+    use_db.execute(update(Match).values(home_xg=None, away_xg=None))
+    monkeypatch.setattr(tune_module, "DEFAULT_GRID", SMALL_GRID)
+
+    matches = load_matches(use_db, "EPL", ALL_SEASONS)
+    assert matches["home_xg"].isna().all()
+    result = tune_module.tune(matches, SEASONS[-1], SMALL_GRID)
+    by_params = {(p.alpha_goals, p.blend_w, p.calibration): ll for p, ll in result.results}
+    for (alpha, blend_w, calibration), ll in by_params.items():
+        if alpha < 1.0:  # identical to goals-only: XgModel never fitted
+            assert ll == pytest.approx(by_params[(1.0, blend_w, calibration)])
+    assert result.best_metrics["ll_1x2"] > 0
+
+    res = runner.invoke(cli.app, ["tune", "--competition", "EPL", "--val-season", SEASONS[-1]])
+    assert res.exit_code == 0, res.output
+    res = runner.invoke(
+        cli.app,
+        [
+            "backtest",
+            "--competitions",
+            "EPL",
+            "--seasons",
+            ALL_SEASONS[-1],
+            "--reports-dir",
+            str(tmp_path),
+        ],
+    )
+    assert res.exit_code == 0, res.output
