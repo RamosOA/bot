@@ -326,3 +326,44 @@ Cada fase tendrá su propio plan de implementación.
 | Pocos datos en Liga BetPlay/Libertadores | Modelos menos precisos | Elo + más peso al mercado; activación solo si el backtest lo justifica |
 | Varianza alta en combinadas bomba | Rachas largas sin acertar | Stakes pequeños, comunicación honesta de probabilidad, juzgar por CLV |
 | Limitación de cuenta por BetPlay al ganar | Menos capacidad de apostar | Fuera del control del bot; el usuario decide montos y frecuencia |
+
+## 18. Actualización tras la Fase 0 y el primer backtest real (2026-12-02)
+
+### 18.1 Qué cambió
+
+- **Hosting:** plan B sin tarjeta (§4): GitHub Actions en el repositorio público `RamosOA/bot`, Neon (PostgreSQL), Cloudflare Workers para Telegram y Streamlit Community Cloud para el panel.
+- **Cuotas de BetPlay:** API pública de Kambi, que responde también desde fuera de Colombia ([02](../../investigacion/02-betplay-cuotas.md)). El adaptador directo es viable.
+- **Datos ([03](../../investigacion/03-cobertura-datos.md)):**
+  - football-data se usa para el histórico de las 5 grandes;
+  - ESPN cubre la temporada actual de todas las competiciones;
+  - API-Football gratis solo da 2022–2024;
+  - Understat está roto, así que el modelo funciona solo con goles.
+- **LLM ([04](../../investigacion/04-llm-gratuito.md)):** cadena Groq `qwen/qwen3.8-27b` → Gemini `gemini-3.5-flash-lite` → Groq `openai/gpt-oss-120b` → OpenRouter, y botones si todo falla. Sin modelo local.
+- **Primer backtest real** (5 grandes, temporadas 2024-25 y 2025-26 fuera de muestra, solo goles):
+  - en 4 de 5 ligas `tune` eligió `blend_w = 0`, porque el modelo no mejora el precio sin margen de Pinnacle;
+  - en LaLiga, mezclar el modelo dio un CLV negativo (−2,7 % y −5,4 %), así que el segmento quedó **pausado**;
+  - frente a la cuota media del mercado casi no aparece valor, porque la media ya lleva el margen;
+  - unos 170 partidos por liga no tienen cuota previa de Pinnacle en football-data.
+
+### 18.2 Decisión (aprobada por el usuario): la fase 1B se centra en el valor de BetPlay frente al mercado afilado
+
+La ventaja realista no está en que el modelo le gane a Pinnacle. Está en **detectar cuándo BetPlay paga más que el precio justo**, entendido como la probabilidad de Pinnacle sin margen (Shin) o, si no hay Pinnacle, el consenso del mercado sin margen. El modelo propio solo entra en la mezcla en los segmentos donde `tune` y el backtest lo justifiquen. El objetivo de la 1B es acumular, con **cuotas reales de BetPlay registradas en el tiempo**, la evidencia que diga si hay ventaja: CLV y ROI simulados en vivo.
+
+Componentes de la 1B:
+
+1. **Registro de cuotas de BetPlay (Kambi)** para las 8 competiciones. Rutas: `football/england/premier_league`, `football/spain/la_liga`, `football/italy/serie_a`, `football/germany/bundesliga`, `football/france/ligue_1`, `football/champions_league`, `football/colombia/liga_betplay_dimayor` y `football/copa_libertadores`. Se guarda como serie temporal (`odds_quote` con `captured_at`).
+2. **Cuotas afiladas y consenso** con OddsHarvester (OddsPortal; cuotas por casa, incluida Pinnacle). Slugs: `england-premier-league`, `spain-laliga`, `italy-serie-a`, `germany-bundesliga`, `france-ligue-1`, `champions-league`, `colombia-primera-a` y `copa-libertadores`. The Odds API (500 créditos al mes) queda como respaldo.
+3. **Calendario y resultados actuales** de ESPN, para crear los partidos próximos y liquidar.
+4. **Detector de valor:**
+   - Precio justo sin margen por mercado: 1X2 (y de ahí DC y DNB), O/U 2.5 y BTTS.
+   - El precio justo solo vale si su snapshot es reciente (≤ 90 min) respecto del snapshot de BetPlay.
+   - Valor = EV de la cuota de BetPlay contra la probabilidad justa, con los umbrales y niveles del §9.
+5. **Combinadas** (§9.3) solo entre partidos distintos en la 1B; las del mismo partido quedan para cuando haya matriz de marcadores fiable. Si no hay ninguna bomba con EV positivo, se muestra la mejor marcada como "sin valor" y no se simula.
+6. **Simulado en vivo:** apuesta virtual con la cuota de BetPlay del momento del pick, Kelly y topes por nivel, liquidación con push, y CLV contra el cierre de Pinnacle o, si falta, el consenso o el cierre de BetPlay (§9.5).
+7. **Orquestación** en GitHub Actions con cron, base de datos Neon (secreto `DATABASE_URL`) y copia diaria cifrada. Mientras no exista Telegram (1D), el informe diario se publica como resumen del job y como artefacto.
+8. **Técnicas adoptadas** ([05](../../investigacion/05-bots-abiertos.md)): cada predicción guarda su momento (`as_of`) y el campeón/aspirante se aplica a los umbrales. La contracción jerárquica y Pi-rating/Elo pasan a un plan de mejora del modelo posterior a la 1B.
+
+### 18.3 Acciones del usuario
+
+- Crear un proyecto gratuito en Neon y facilitar su `DATABASE_URL` como secreto de GitHub (`gh secret set DATABASE_URL`).
+- Indicar la apuesta mínima de BetPlay, el máximo de selecciones por combinada y si permite combinadas del mismo partido.
