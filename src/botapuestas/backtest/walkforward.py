@@ -31,6 +31,9 @@ from botapuestas.models.xg_model import XgModel
 logger = logging.getLogger(__name__)
 
 SKIP_NO_HISTORY = "sin_historial"
+# A team needs at least this many matches in the training window (date < as_of) to be priced;
+# with fewer, unregularised fits give absurd lambdas (spec 7: degrade instead of inventing).
+MIN_TEAM_MATCHES = 6
 # Below this many matches in the fitting season a family is left uncalibrated (R12).
 MIN_CALIBRATION_ROWS = 50
 
@@ -281,9 +284,13 @@ def _predict_season(
         # Strictly-before filter applied here as well as inside the models (defence in depth).
         train = model_frame[(day < block_start).to_numpy()].reset_index(drop=True)
         goals, xg = _fit_models(train, as_of, params)
+        n_played = pd.concat([train["home"], train["away"]]).value_counts()
         for pos in np.flatnonzero(block_of == block):
             match = rows.iloc[pos]
-            probs[pos] = _match_probs(goals, xg, match["home"], match["away"], params.alpha_goals)
+            home, away = match["home"], match["away"]
+            if min(n_played.get(home, 0), n_played.get(away, 0)) < MIN_TEAM_MATCHES:
+                continue  # stays NaN -> skip_reason "sin_historial"
+            probs[pos] = _match_probs(goals, xg, home, away, params.alpha_goals)
     return probs
 
 

@@ -175,6 +175,29 @@ def test_promoted_team_without_history_is_skipped(synthetic_league):
     assert others["p_final"].notna().all()
 
 
+@pytest.mark.parametrize("prior, skipped", [(1, True), (5, True), (6, False)])
+def test_team_needs_min_matches_in_training_window(synthetic_league, prior, skipped):
+    df = make_frame(synthetic_league)
+    in_test = df["season"] == season_label(2)
+    for side in ("home", "away"):
+        df.loc[in_test & (df[side] == "Eq06"), side] = "Ascendido"
+    out = run_walkforward(df, [season_label(2)], PARAMS, refit_every_days=7, warmup_seasons=2)
+
+    promoted = df.loc[(df["home"] == "Ascendido") | (df["away"] == "Ascendido")]
+    promoted = promoted.sort_values("kickoff_utc")
+    # One match per weekly block: the k-th match is priced with k prior matches in training.
+    match_id = promoted["match_id"].iloc[prior]
+    rows = out[out["match_id"] == match_id]
+    assert len(rows) == 5
+    if skipped:
+        assert (rows["skip_reason"] == "sin_historial").all()
+        assert rows["p_model"].isna().all() and rows["p_final"].isna().all()
+    else:
+        assert rows["skip_reason"].isna().all()
+        assert rows["p_model"].notna().all()
+    assert walkforward.MIN_TEAM_MATCHES == 6
+
+
 def test_1x2_final_probabilities_sum_to_one(result):
     sums = result[result["market_key"].isin(KEYS_1X2)].groupby("match_id")["p_final"].sum()
     assert np.allclose(sums, 1.0)
