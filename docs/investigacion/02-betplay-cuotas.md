@@ -41,7 +41,22 @@ Las rutas exactas de las 8 competiciones se fijan a partir del árbol de `group.
 1. Repetir `spikes/betplay/probe.py` **desde la VM de Oracle** (Task 1 de la Fase 0) y anotar el código HTTP.
 2. Datos que tiene que dar el usuario: apuesta mínima, máximo de selecciones por combinada y si BetPlay permite combinadas del mismo partido.
 
-## Veredicto (provisional)
+## Prueba desde fuera de Colombia (2026-12-02)
+
+El workflow `spike-fase0` se ejecutó en GitHub Actions, en un runner de Azure westus3 (EE. UU.). Resultados:
+
+| Ruta | HTTP | Tiempo | Eventos |
+|---|---|---|---|
+| `listView football/england/premier_league` | 200 | 0,30 s | 19 |
+| `listView football/colombia/all` | 200 | 0,14 s | 6 |
+
+La API de Kambi de BetPlay **no bloquea IPs extranjeras**.
+
+## Veredicto final: (a) el adaptador directo es viable desde la nube
+
+Spec §7.1 (cuota proxy) queda como respaldo y no hace falta activarla.
+
+## Veredicto (provisional, superado)
 
 Con IP colombiana, la opción **(a) adaptador directo** es viable: la API es pública, no exige sesión y no hay ninguna protección que saltar. El veredicto final depende de la prueba desde la VM.
 
